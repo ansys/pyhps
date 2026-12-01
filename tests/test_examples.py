@@ -20,6 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+import argparse
 import logging
 import os
 
@@ -27,6 +28,7 @@ import pytest
 
 from ansys.hps.client import __ansys_apps_version__ as ansys_version
 from ansys.hps.client import get_hps_lite_status
+from ansys.hps.client.examples import _parse_header
 from ansys.hps.client.jms import (
     IntParameterDefinition,
     JmsApi,
@@ -47,6 +49,23 @@ def test_hps_lite_service():
     assert status.url
     assert status.api_key
     assert status.pid > 0
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("accountId:12345678", ("accountId", "12345678")),
+        ("  X-Custom :  a:b  ", ("X-Custom", "a:b")),
+    ],
+)
+def test_parse_header(value, expected):
+    assert _parse_header(value) == expected
+
+
+@pytest.mark.parametrize("value", ["accountId", ":12345678", "   :x"])
+def test_parse_header_rejects_invalid(value):
+    with pytest.raises(argparse.ArgumentTypeError):
+        _parse_header(value)
 
 
 def test_mapdl_motorbike_frame(client):

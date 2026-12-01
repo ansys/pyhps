@@ -17,6 +17,9 @@ You can execute many Python scripts with these command-line arguments:
 * ``-u``, ``--username``: HPS username (default: repuser)
 * ``-p``, ``--password``: HPS password (default: repuser)
 * ``-v``, ``--ansys-version``: Ansys version
+* ``--access-token``: Access token, as an alternative to a username and password
+* ``--headers``: Extra HTTP header sent with every request, as ``NAME:VALUE``. Repeat the
+  option to send several headers, for example ``--headers accountId:12345678``.
 
 A link to download the required resources is available on each example page. If
 desired, you can download the required resources for all examples by downloading
