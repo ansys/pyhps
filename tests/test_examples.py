@@ -23,12 +23,13 @@
 import argparse
 import logging
 import os
+from unittest.mock import patch
 
 import pytest
 
 from ansys.hps.client import __ansys_apps_version__ as ansys_version
 from ansys.hps.client import get_hps_lite_status
-from ansys.hps.client.examples import _parse_header
+from ansys.hps.client.examples import _parse_header, base_parser, client_from_args
 from ansys.hps.client.jms import (
     IntParameterDefinition,
     JmsApi,
@@ -66,6 +67,25 @@ def test_parse_header(value, expected):
 def test_parse_header_rejects_invalid(value):
     with pytest.raises(argparse.ArgumentTypeError):
         _parse_header(value)
+
+
+def test_client_from_args_applies_headers():
+    args = base_parser.parse_args(
+        [
+            "--url",
+            "https://example.test/hps",
+            "--headers",
+            "accountId:12345678",
+            "--headers",
+            "X-Custom: a:b",
+        ]
+    )
+    with patch("ansys.hps.client.examples.Client") as client_type:
+        client_type.return_value.session.headers = {}
+        client = client_from_args(args)
+
+    client_type.assert_called_once_with(url="https://example.test/hps")
+    assert client.session.headers == {"accountId": "12345678", "X-Custom": "a:b"}
 
 
 def test_mapdl_motorbike_frame(client):

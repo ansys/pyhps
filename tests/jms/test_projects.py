@@ -24,12 +24,22 @@ import logging
 import os
 import tempfile
 import time
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
+from ansys.hps.data_transfer.client.models import Operation, OperationState
 from marshmallow.utils import missing
 
+from ansys.hps.client.check_version import JMS_VERSIONS, HpsRelease
+from ansys.hps.client.exceptions import HPSError
 from ansys.hps.client.jms import JmsApi, ProjectApi
-from ansys.hps.client.jms.resource import JobDefinition, LicenseContext, Project
+from ansys.hps.client.jms.resource import (
+    File,
+    JobDefinition,
+    LicenseContext,
+    Project,
+    TaskDefinitionTemplate,
+)
 from ansys.hps.client.jms.schema.project import ProjectSchema
 from examples.mapdl_motorbike_frame.project_setup import create_project as motorbike_create_project
 
@@ -286,3 +296,76 @@ def test_copy_exec_script(client, has_hps_version_le_1_3_45):
             assert file.storage_id is not None
 
     jms_api.delete_project(proj)
+
+
+def _jms_version_patch():
+    return patch.object(
+        ProjectApi,
+        "version",
+        new_callable=PropertyMock,
+        return_value=JMS_VERSIONS[HpsRelease.v1_2_0],
+    )
+
+
+def _copy_template():
+    return TaskDefinitionTemplate(
+        name="template",
+        execution_script_storage_id="script-storage-id",
+        execution_script_storage_bucket="script-bucket",
+    )
+
+
+def test_copy_execution_script_reports_child_errors_when_copy_fails():
+    client = MagicMock()
+    client.data_transfer_api.copy.return_value = Operation(id="copy-op")
+    client.data_transfer_api.wait_for.return_value = [
+        Operation(
+            id="copy-op",
+            state=OperationState.Failed,
+            children_detail=[
+                Operation(id="child-1", state=OperationState.Failed, error="permission denied"),
+                Operation(id="child-2", state=OperationState.Succeeded),
+            ],
+        )
+    ]
+    project_api = ProjectApi(client, "project-id")
+
+    with (
+        _jms_version_patch(),
+        patch.object(
+            project_api, "create_files", return_value=[File(storage_id="file-storage-id")]
+        ),
+        pytest.raises(HPSError, match=r"Copying of execution script exec_script\.py") as exc_info,
+    ):
+        project_api.copy_execution_script(_copy_template())
+
+    message = str(exc_info.value)
+    assert "child-1" in message
+    assert "permission denied" in message
+    assert "child-2" not in message
+    client.data_transfer_api.get_metadata.assert_not_called()
+
+
+def test_copy_execution_script_reports_metadata_failure_without_updating_file():
+    client = MagicMock()
+    client.data_transfer_api.copy.return_value = Operation(id="copy-op")
+    client.data_transfer_api.wait_for.side_effect = [
+        [Operation(id="copy-op", state=OperationState.Succeeded)],
+        [Operation(id="metadata-op", state=OperationState.Failed, error="not found")],
+    ]
+    project_api = ProjectApi(client, "project-id")
+
+    with (
+        _jms_version_patch(),
+        patch.object(
+            project_api, "create_files", return_value=[File(storage_id="file-storage-id")]
+        ),
+        patch.object(project_api, "update_files") as update_files,
+        pytest.raises(
+            HPSError, match=r"Retrieval of meta data of copied execution script exec_script\.py"
+        ) as exc_info,
+    ):
+        project_api.copy_execution_script(_copy_template())
+
+    assert "not found" in str(exc_info.value)
+    update_files.assert_not_called()
