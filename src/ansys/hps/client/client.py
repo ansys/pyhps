@@ -828,8 +828,6 @@ class Client:
                     ]
                 }
             )
-            if self._dt_client is not None:
-                self._dt_client.binary_config.update(token=self._get_dt_auth_token())
             log.debug("Retrying request with updated access token.")
             return self.session.send(response.request)
 
@@ -878,6 +876,8 @@ class Client:
             )
             self._update_token_expiry(tokens)
             self.last_token_persistence_result = self._persist_refreshed_tokens(tokens)
+            if self._dt_client is not None:
+                self._dt_client.binary_config.update(token=self._get_dt_auth_token())
             if self._on_token_refresh is not None:
                 try:
                     self._on_token_refresh(tokens["access_token"])
