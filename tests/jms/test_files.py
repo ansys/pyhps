@@ -25,10 +25,14 @@ import logging
 import os
 import tempfile
 from pathlib import Path
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
+from ansys.hps.data_transfer.client.models import Operation, OperationState
 from marshmallow.utils import missing
 
+from ansys.hps.client.check_version import JMS_VERSIONS, HpsRelease
+from ansys.hps.client.exceptions import HPSError
 from ansys.hps.client.jms import JmsApi, ProjectApi
 from ansys.hps.client.jms.resource import File, Project
 
@@ -340,3 +344,47 @@ def test_files_access_mode(client):
 
     # Delete project again
     jms_api.delete_project(proj)
+
+
+def test_update_files_logs_first_five_child_failures_when_upload_fails(caplog):
+    client = MagicMock()
+    failed_children = [
+        Operation(
+            id=f"child-{i}",
+            state=OperationState.Failed,
+            error=f"error {i}",
+        )
+        for i in range(7)
+    ]
+    client.data_transfer_api.copy.return_value = Operation(id="upload-op")
+    client.data_transfer_api.wait_for.return_value = [
+        Operation(id="upload-op", state=OperationState.Failed, children_detail=failed_children)
+    ]
+    files = [
+        File(
+            name=f"file-{i}",
+            evaluation_path=f"file-{i}.txt",
+            storage_id=f"file-{i}.txt",
+            src=f"local-{i}.txt",
+        )
+        for i in range(7)
+    ]
+    project_api = ProjectApi(client, "project-id")
+
+    caplog.set_level(logging.WARNING)
+    with (
+        patch.object(
+            ProjectApi,
+            "version",
+            new_callable=PropertyMock,
+            return_value=JMS_VERSIONS[HpsRelease.v1_2_0],
+        ),
+        pytest.raises(HPSError, match="Upload of files failed"),
+    ):
+        project_api.update_files(files)
+
+    messages = caplog.messages
+    child_warnings = [m for m in messages if m.startswith("Child operation failed")]
+    assert len(child_warnings) == 5
+    assert "child-0" in child_warnings[0]
+    assert "2 more child operation errors not logged." in messages

@@ -36,6 +36,7 @@ from ansys.hps.client.examples import base_parser, client_from_args
 from ansys.hps.client.jms import (
     File,
     FloatParameterDefinition,
+    HpcResources,
     JmsApi,
     Job,
     JobDefinition,
@@ -51,7 +52,13 @@ log = logging.getLogger(__name__)
 
 
 def create_project(
-    client, name, version=__ansys_apps_version__, num_jobs=20, use_exec_script=False, active=True
+    client,
+    name,
+    version=__ansys_apps_version__,
+    num_jobs=20,
+    use_exec_script=False,
+    active=True,
+    queue=None,
 ) -> Project:
     log.debug("=== Project")
     jms_api = JmsApi(client)
@@ -221,6 +228,8 @@ def create_project(
         input_file_ids=[f.id for f in files[:2]],
         output_file_ids=[f.id for f in files[2:]],
     )
+    if queue:
+        task_def.resource_requirements.hpc_resources = HpcResources(queue=queue)
 
     if use_exec_script:
         exec_script_file = project_api.copy_default_execution_script("mapdl-exec_mapdl.py")
@@ -267,6 +276,7 @@ if __name__ == "__main__":
     parser.add_argument("-j", "--num-jobs", type=int, default=10)
     parser.add_argument("-es", "--use-exec-script", default=False, type=bool)
     parser.add_argument("-v", "--ansys-version", default=__ansys_apps_version__)
+    parser.add_argument("-q", "--queue", default=None, help="HPC scheduler queue for the task.")
 
     args = parser.parse_args()
 
@@ -284,6 +294,7 @@ if __name__ == "__main__":
             version=args.ansys_version,
             num_jobs=args.num_jobs,
             use_exec_script=args.use_exec_script,
+            queue=args.queue,
         )
     except HPSError as e:
         log.error(str(e))
