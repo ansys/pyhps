@@ -28,47 +28,45 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Literal
+from typing import Any
 
-from pydantic import Field
+from pydantic import AnyUrl, ConfigDict, Field
 
 from ansys.hps.client.common import DictModel
 
 
-class Analytics(DictModel):
-    number_matching: int = Field(
-        ...,
-        description="Number of workers matching hardware, platform, application, and custom requirements",
-        title="Number Matching",
+class AnalyticsData(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
-    number_assignable: int = Field(
-        ...,
-        description="Number of workers that are able to pick up tasks based on resource assignment mode",
-        title="Number Assignable",
-    )
+    number_accessible: int = Field(..., title="Number Accessible")
     number_accessible_assignable_and_matching: int = Field(
-        ...,
-        description="Number of workers matching hardware, platform, application, custom requirements, assignment and permissions",
-        title="Number Accessible Assignable And Matching",
+        ..., title="Number Accessible Assignable And Matching"
     )
-    number_accessible: int = Field(
-        ...,
-        description="Number of workers that have permissions",
-        title="Number Accessible",
-    )
+    number_assignable: int = Field(..., title="Number Assignable")
+    number_matching: int = Field(..., title="Number Matching")
 
 
 class AnalyzeHpcResources(DictModel):
-    num_cores_per_node: int | None = Field(None, title="Num Cores Per Node")
-    num_gpus_per_node: int | None = Field(None, title="Num Gpus Per Node")
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    custom_orchestration_options: dict[str, str | float | bool] | None = Field(
+        None, title="Custom Orchestration Options"
+    )
     exclusive: bool | None = Field(None, title="Exclusive")
-    queue: str | None = Field(None, title="Queue")
-    use_local_scratch: bool | None = Field(None, title="Use Local Scratch")
     local_scratch_dir: str | None = Field(None, title="Local Scratch Dir")
     native_submit_options: str | None = Field(None, title="Native Submit Options")
+    num_cores_per_node: int | None = Field(None, title="Num Cores Per Node")
+    num_gpus_per_node: int | None = Field(None, title="Num Gpus Per Node")
+    queue: str | None = Field(None, title="Queue")
+    use_local_scratch: bool | None = Field(None, title="Use Local Scratch")
 
 
 class AnalyzePermission(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     permission_type: str = Field(..., title="Permission Type")
     role: str = Field(..., title="Role")
     value_id: str = Field(..., title="Value Id")
@@ -76,58 +74,57 @@ class AnalyzePermission(DictModel):
 
 
 class AnalyzeRequiredSoftware(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     name: str = Field(..., title="Name")
     version: str | None = Field(None, title="Version")
+    versions: list[str] | None = Field(None, title="Versions")
 
 
 class AnalyzeResourceRequirements(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    compute_resource_set_id: str | None = Field(None, title="Compute Resource Set Id")
+    custom: dict[str, Any] | None = Field(None, title="Custom")
+    disk_space: int | None = Field(None, title="Disk Space")
+    distributed: bool | None = Field(None, title="Distributed")
+    evaluator_id: str | None = Field(None, title="Evaluator Id")
+    hpc_resources: AnalyzeHpcResources | None = None
     memory: int | None = Field(None, title="Memory")
     num_cores: float | None = Field(None, title="Num Cores")
-    disk_space: int | None = Field(None, title="Disk Space")
-    compute_resource_set_id: str | None = Field(None, title="Compute Resource Set Id")
-    evaluator_id: str | None = Field(None, title="Evaluator Id")
     platform: str | None = Field(None, title="Platform")
-    custom: dict[str, Any] | None = Field(None, title="Custom")
-    hpc_resources: AnalyzeHpcResources | None = None
 
 
 class AnalyzeResponseRequirements(DictModel):
-    has_platform: bool | None = Field(None, title="Has Platform")
-    has_hardware: bool | None = Field(None, title="Has Hardware")
-    has_applications: bool | None = Field(None, title="Has Applications")
-    has_custom: bool | None = Field(None, title="Has Custom")
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     accessible: bool | None = Field(None, title="Accessible")
     assignable: bool | None = Field(None, title="Assignable")
+    has_applications: bool | None = Field(None, title="Has Applications")
+    has_custom: bool | None = Field(None, title="Has Custom")
+    has_hardware: bool | None = Field(None, title="Has Hardware")
+    has_platform: bool | None = Field(None, title="Has Platform")
 
 
 class AnalyzeResponseScaler(DictModel):
-    resource_requirements: AnalyzeResourceRequirements
-    software_requirements: list[AnalyzeRequiredSoftware] = Field(..., title="Software Requirements")
-    requirements: AnalyzeResponseRequirements
-    scaler_id: str = Field(..., title="Scaler Id")
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     compute_resource_set_id: str = Field(..., title="Compute Resource Set Id")
+    requirements: AnalyzeResponseRequirements | None = None
+    resource_requirements: AnalyzeResourceRequirements
+    scaler_id: str = Field(..., title="Scaler Id")
+    software_requirements: list[AnalyzeRequiredSoftware] | None = Field(
+        ..., title="Software Requirements"
+    )
 
 
-class ApplicationInfo(DictModel):
-    name: str = Field(..., description="Application name.", title="Name")
-    version: str = Field(..., description="Application version.", title="Version")
-    install_path: str = Field(
-        ..., description="Installation path of the application.", title="Install Path"
-    )
-    executable: str = Field(
-        ..., description="Executable path to run the application.", title="Executable"
-    )
-    environment: dict[str, Any] | None = Field(
-        None, description="Environment setup for the process.", title="Environment"
-    )
-    capabilities: list[str] | None = Field(
-        None, description="Capabilities of the application.", title="Capabilities"
-    )
-    customization_hook: dict[str, Any] | None = Field(
-        None,
-        description="Custom hook dictionary for modifying the configuration before performing runs.",
-        title="Customization Hook",
-    )
+class EnvItem(DictModel):
+    key: str | None = None
+    value: str | None = None
 
 
 class EvaluatorTaskDirectoryCleanup(Enum):
@@ -136,20 +133,80 @@ class EvaluatorTaskDirectoryCleanup(Enum):
     never = "never"
 
 
-class ContextUpdate(DictModel):
-    custom: dict[str, int | bool | str | float | None] | None = Field(
-        {}, description="Custom runtime properties.", title="Custom"
+class CrsCountResponse(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    num_compute_resource_sets: int = Field(
+        ...,
+        description="Total number of compute resource sets",
+        title="Num Compute Resource Sets",
     )
 
 
-class CrsCountResponse(DictModel):
-    num_compute_resource_sets: int | None = Field(0, title="Num Compute Resource Sets")
+class CrsCountResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    num_compute_resource_sets: int = Field(
+        ...,
+        description="Total number of compute resource sets",
+        title="Num Compute Resource Sets",
+    )
 
 
-class TaskDirectoryCleanup(Enum):
-    always = "always"
-    on_success = "on_success"
-    never = "never"
+class DeleteResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    deleted: int = Field(..., description="Number of resources deleted", title="Deleted")
+
+
+class ErrorDetail(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    location: str | None = Field(
+        None,
+        description="Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'",
+        title="Location",
+    )
+    message: str | None = Field(None, description="Error message text", title="Message")
+    value: Any | None = Field(None, description="The value at the given location", title="Value")
+
+
+class ErrorModel(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    detail: str | None = Field(
+        None,
+        description="A human-readable explanation specific to this occurrence of the problem.",
+        examples=["Property foo is required but is missing."],
+        title="Detail",
+    )
+    errors: list[ErrorDetail] | None = Field(
+        None, description="Optional list of individual error details", title="Errors"
+    )
+    instance: AnyUrl | None = Field(
+        None,
+        description="A URI reference that identifies the specific occurrence of the problem.",
+        examples=["https://example.com/error-log/abc123"],
+        title="Instance",
+    )
+    status: int | None = Field(None, description="HTTP status code", examples=[400], title="Status")
+    title: str | None = Field(
+        None,
+        description="A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
+        examples=["Bad Request"],
+        title="Title",
+    )
+    type: AnyUrl | None = Field(
+        "about:blank",
+        description="A URI reference to human-readable documentation for the error.",
+        examples=["https://example.com/errors/example"],
+        title="Type",
+    )
 
 
 class ShutdownStatus(Enum):
@@ -160,513 +217,189 @@ class ShutdownStatus(Enum):
     failed = "failed"
 
 
-class EvaluatorRegistration(DictModel):
-    id: str | None = Field(None, description="Unique ID for the worker.", title="Id")
-    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
-    last_modified: datetime | None = Field(
+class EvaluatorApplicationInfo(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    capabilities: list[str] | None = Field(
+        None, description="Capabilities of the application", title="Capabilities"
+    )
+    customization_hook: dict[str, Any] | None = Field(
         None,
-        description="Date and time when the registration was last modified.",
-        title="Last Modified",
+        description="Custom hook dictionary for modifying the configuration before performing runs",
+        title="Customization Hook",
     )
-    host_id: str | None = Field(
-        None,
-        description="Static hardware and configuration-based UUID.",
-        title="Host Id",
+    environment: dict[str, Any] | None = Field(
+        None, description="Environment setup for the process", title="Environment"
     )
-    host_name: str | None = Field(
-        None,
-        description="Name of the host that the worker is running on.",
-        title="Host Name",
+    executable: str = Field(
+        ..., description="Executable path to run the application", title="Executable"
     )
-    username: str | None = Field(
-        None,
-        description="Username that the worker authenticated with.",
-        title="Username",
+    install_path: str = Field(
+        ..., description="Installation path of the application", title="Install Path"
     )
-    user_id: str | None = Field(
-        None, description="User ID that the worker authenticated with.", title="User Id"
+    name: str = Field(..., description="Application name", title="Name")
+    version: str = Field(..., description="Application version", title="Version")
+
+
+class EvaluatorHpcResources(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
-    platform: str | None = Field(
-        None, description="OS that the worker is running on.", title="Platform"
+    exclusive: bool | None = Field(
+        None, description="Whether nodes are exclusive to a job", title="Exclusive"
     )
-    build_info: dict[str, Any] | None = Field(
-        {}, description="Dictionary with build information.", title="Build Info"
+    num_cores_per_node: int | None = Field(
+        None, description="Number of cores per node", title="Num Cores Per Node"
     )
-    organization_id: str | None = Field(
-        None,
-        description="Organization (e.g. customer, account) identifier.",
-        title="Organization Id",
+    num_gpus_per_node: int | None = Field(
+        None, description="Number of GPUs per node", title="Num Gpus Per Node"
     )
-    is_admin: bool | None = Field(
-        False, description="Worker has admin privileges", title="Is Admin"
+    queue: str | None = Field(None, description="Scheduler's queue", title="Queue")
+
+
+class EvaluatorMachine(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
-    compute_resource_set_id: str | None = Field(
-        None,
-        description="ID of the compute resource set that the evaluator belongs to.",
-        title="Compute Resource Set Id",
-    )
-    change_requested: datetime | None = Field(
-        None,
-        description="Date and time of the configuration's last modification request.",
-        title="Change Requested",
-    )
-    shutdown_status: ShutdownStatus | None = Field(
-        "unset",
-        description="Status of Evaluator shutdown (default='unset').  Only Evaluator should set 'normal' status. Other statuses inferred by monitoring service.",
-        title="Shutdown Status",
-    )
-    house_cleaned: bool | None = Field(
-        False,
-        description="Flag indicating housekeeper has processed abnormal shutdown_status.",
-        title="House Cleaned",
-    )
+    name: str = Field(..., description="Machine name", title="Name")
+    num_cores: int | None = Field(None, description="Number of cores", title="Num Cores")
 
 
 class EvaluatorsCountResponse(DictModel):
-    num_evaluators: int | None = Field(0, title="Num Evaluators")
-
-
-class EvaluatorsRequest(DictModel):
-    evaluators: list[EvaluatorRegistration] = Field(
-        ..., description="Evaluator details", title="Evaluators"
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    num_evaluators: int = Field(
+        ..., description="Total number of evaluators", title="Num Evaluators"
     )
 
 
-class EvaluatorsResponse(DictModel):
-    evaluators: list[EvaluatorRegistration] = Field(
-        ..., description="Evaluator details", title="Evaluators"
+class EvaluatorsCountResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
-
-
-class HpcResources(DictModel):
-    num_cores_per_node: int | None = Field(
-        None, description="Number of cores per node.", title="Num Cores Per Node"
-    )
-    num_gpus_per_node: int | None = Field(
-        None, description="Number of GPUs per node.", title="Num Gpus Per Node"
-    )
-    exclusive: bool | None = Field(
-        None,
-        description="Whether nodes are exclusive to a job. If ``False``, nodes are shared with other running jobs.",
-        title="Exclusive",
-    )
-    queue: str | None = Field(None, description="Scheduler's queue.", title="Queue")
-
-
-class KubernetesKedaBackend(DictModel):
-    plugin_name: Literal["kubernetes"] = Field(..., title="Plugin Name")
-    debug: bool | None = Field(
-        False,
-        description="Whether to enable additional debugging of the backend.",
-        title="Debug",
-    )
-    env: dict[str, Any] | None = Field(
-        None,
-        description="Static environment variables needed for job execution.",
-        title="Env",
-    )
-    shared_dir: str | None = Field(
-        None, description="Working directory to use.", title="Shared Dir"
-    )
-    working_dir: str | None = Field(
-        None, description="Working directory to use. (Deprecated)", title="Working Dir"
-    )
-    queue_info_path: str | None = Field(
-        None,
-        description="Path of Queue JSON file with addtl. info",
-        title="Queue Info Path",
-    )
-    job_script_template_path: str | None = Field(
-        None,
-        description="Path to the job script template to use in the backend.",
-        title="Job Script Template Path",
-    )
-    cpu_limit: str | None = Field(
-        "1.0",
-        description="CPU limit applied to each evaluator instance.",
-        title="Cpu Limit",
-    )
-    memory_limit: str | None = Field(
-        "250M",
-        description="Memory limit applied to each evaluator instance.",
-        title="Memory Limit",
-    )
-    namespace: str | None = Field(
-        "default",
-        description="Kubernetes namespace to use to scale evaluators.",
-        title="Namespace",
-    )
-    target_resource_kind: str | None = Field(
-        "job",
-        description="Kubernetes resource kind that the scaler should target. Options are ``deployment``, ``job``, and ``statefulset``.",
-        title="Target Resource Kind",
-    )
-    use_keda_scaling: bool | None = Field(
-        True,
-        description="Whether to use Keda ScaledJobs and ScaledObjects, otherwise will use plain K8s Jobs and Deployments.",
-        title="Use Keda Scaling",
-    )
-    service_name: str | None = Field(
-        "ansys/rep/scaling",
-        description="Service name to be used in prometheus query when fetching metric data.",
-        title="Service Name",
-    )
-
-
-class KubernetesResourceScaling(DictModel):
-    plugin_name: Literal["kubernetes_resource_scaling"] = Field(..., title="Plugin Name")
-    scaling_factor: int | None = Field(
-        1,
-        description="Number of tasks needed to launch each additional evaluator.",
-        title="Scaling Factor",
-    )
-    target_resource_kind: str | None = Field(
-        "job",
-        description="Kubernetes resource kind that the scaler should target. Options are ``deployment``, ``job``, and ``statefulset``.",
-        title="Target Resource Kind",
-    )
-
-
-class LocalBackend(DictModel):
-    plugin_name: Literal["local"] = Field(..., title="Plugin Name")
-    debug: bool | None = Field(
-        False,
-        description="Whether to enable additional debugging of the backend.",
-        title="Debug",
-    )
-    env: dict[str, Any] | None = Field(
-        None,
-        description="Static environment variables needed for job execution.",
-        title="Env",
-    )
-    shared_dir: str | None = Field(
-        None, description="Working directory to use.", title="Shared Dir"
-    )
-    working_dir: str | None = Field(
-        None, description="Working directory to use. (Deprecated)", title="Working Dir"
-    )
-    queue_info_path: str | None = Field(
-        None,
-        description="Path of Queue JSON file with addtl. info",
-        title="Queue Info Path",
-    )
-    evaluator_exe: str | None = Field(
-        None, description="Path to evaluator executable.", title="Evaluator Exe"
-    )
-
-
-class Machine(DictModel):
-    name: str = Field(..., description="Name of the machine", title="Name")
-    num_cores: int = Field(..., description="Number of cores available", title="Num Cores")
-
-
-class MaxAvailableResourceScaling(DictModel):
-    plugin_name: Literal["max_available_resource_scaling"] = Field(..., title="Plugin Name")
-    scaling_factor: int | None = Field(
-        1,
-        description="Number of tasks needed to launch each additional evaluator.",
-        title="Scaling Factor",
-    )
-    match_all_requirements: bool | None = Field(
-        False,
-        description="Whether scaling should work with available resource properties specified in the compute resource set (default) or require a match of all requirements of the task definition.",
-        title="Match All Requirements",
-    )
-
-
-class MockupBackend(DictModel):
-    plugin_name: Literal["mockup"] = Field(..., title="Plugin Name")
-    debug: bool | None = Field(
-        False,
-        description="Whether to enable additional debugging of the backend.",
-        title="Debug",
-    )
-    env: dict[str, Any] | None = Field(
-        None,
-        description="Static environment variables needed for job execution.",
-        title="Env",
-    )
-    shared_dir: str | None = Field(
-        None, description="Working directory to use.", title="Shared Dir"
-    )
-    working_dir: str | None = Field(
-        None, description="Working directory to use. (Deprecated)", title="Working Dir"
-    )
-    queue_info_path: str | None = Field(
-        None,
-        description="Path of Queue JSON file with addtl. info",
-        title="Queue Info Path",
+    num_evaluators: int = Field(
+        ..., description="Total number of evaluators", title="Num Evaluators"
     )
 
 
 class Node(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    additional_props: dict[str, Any] | None = Field(
+        None, description="Additional node properties", title="Additional Props"
+    )
     name: str | None = Field(None, description="Node name.", title="Name")
-    total_memory_mb: int | None = Field(None, description="Total memory.", title="Total Memory Mb")
-    used_memory_mb: int | None = Field(None, description="Used memory.", title="Used Memory Mb")
-    total_cores: int | None = Field(None, description="Number of cores.", title="Total Cores")
     reserved_cores: int | None = Field(
         None,
         description="Cores currently allocated by scheduler.",
         title="Reserved Cores",
     )
-    additional_props: dict[str, Any] | None = Field({}, title="Additional Props")
+    total_cores: int | None = Field(None, description="Number of cores.", title="Total Cores")
+    total_memory_mb: int | None = Field(None, description="Total memory.", title="Total Memory Mb")
+    used_memory_mb: int | None = Field(None, description="Used memory.", title="Used Memory Mb")
 
 
 class NodeGroup(DictModel):
-    node_names: list[str] = Field(..., title="Node Names")
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    cores_per_node: int | None = Field(None, description="Cores per node.", title="Cores Per Node")
     memory_per_node_mb: int | None = Field(
-        ..., description="Memory per node.", title="Memory Per Node Mb"
+        None, description="Memory per node.", title="Memory Per Node Mb"
     )
-    cores_per_node: int | None = Field(..., description="Cores per node.", title="Cores Per Node")
-
-
-class OCMBackend(DictModel):
-    plugin_name: Literal["ocm"] = Field(..., title="Plugin Name")
-    debug: bool | None = Field(
-        False,
-        description="Whether to enable additional debugging of the backend.",
-        title="Debug",
-    )
-    env: dict[str, Any] | None = Field(
-        None,
-        description="Static environment variables needed for job execution.",
-        title="Env",
-    )
-    shared_dir: str | None = Field(
-        None, description="Working directory to use.", title="Shared Dir"
-    )
-    working_dir: str | None = Field(
-        None, description="Working directory to use. (Deprecated)", title="Working Dir"
-    )
-    queue_info_path: str | None = Field(
-        None,
-        description="Path of Queue JSON file with addtl. info",
-        title="Queue Info Path",
-    )
-    ocm_url: str | None = Field(
-        None, description="URL to use for OCM API authentication.", title="Ocm Url"
-    )
-    aws_key_arn: str | None = Field(
-        None, description="AWS key ARN for JWT signing.", title="Aws Key Arn"
-    )
-    configuration_getter_uid: str | None = Field(
-        None,
-        description="The userId to use when requesting the cluster configuration from OCM",
-        title="Configuration Getter Uid",
+    node_names: list[str] | None = Field(
+        None, description="Names of nodes in this group", title="Node Names"
     )
 
 
 class PlatformEnum(Enum):
-    windows = "windows"
-    linux = "linux"
-    darwin = "darwin"
+    Windows = "windows"
+    Linux = "linux"
+    Darwin = "darwin"
 
 
-class ProblemDetail(DictModel):
-    type: str | None = Field(None, title="Type")
-    title: str | None = Field(None, title="Title")
-    status: int = Field(..., title="Status")
-    detail: str = Field(..., title="Detail")
-    instance: str | None = Field(None, title="Instance")
-
-
-class ProcessLauncherProcessRunner(DictModel):
-    plugin_name: Literal["process_launcher_module"] = Field(..., title="Plugin Name")
-    default_user: str | None = Field(
-        None,
-        description="User to default to when no user is specified.",
-        title="Default User",
-    )
-    timeout: int | None = Field(
-        30,
-        description="Timeout in seconds before the request is stopped.",
-        title="Timeout",
-    )
-    allowed_users: list[str] | None = Field(
-        None, description="Users allowed to launch processes.", title="Allowed Users"
-    )
-    disallowed_users: list[str] | None = Field(
-        ["root"],
-        description="Users not allowed to launch processes.",
-        title="Disallowed Users",
-    )
-    user_mapping: dict[str, str] | None = Field(
-        {},
-        description="Map of the calling user to the system user.",
-        title="User Mapping",
-    )
-    minimum_uid: int | None = Field(
-        1000,
-        description="Minimum UID of users allowed to launch processes.",
-        title="Minimum Uid",
-    )
-    minimum_gid: int | None = Field(
-        1000,
-        description="Minimum GID of users allowed to launch processes.",
-        title="Minimum Gid",
-    )
+class ProcessRunner(DictModel):
+    launcher_url: str | None = Field(None, title="Launcher Url")
+    plugin_name: str = Field(..., title="Plugin Name")
+    shell: bool | None = Field(None, title="Shell")
+    timeout: int | None = Field(None, title="Timeout")
+    verify_ssl: bool | None = Field(None, title="Verify Ssl")
 
 
 class Queue(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    additional_props: dict[str, Any] | None = Field(
+        None, description="Additional queue properties", title="Additional Props"
+    )
     name: str | None = Field(None, description="Queue name.", title="Name")
     node_groups: list[NodeGroup] | None = Field(
         None,
         description="List of node groups associated with the queue (if available).",
         title="Node Groups",
     )
-    additional_props: dict[str, Any] | None = Field({}, title="Additional Props")
 
 
 class QueueLoad(DictModel):
-    name: str | None = Field(None, description="Queue name.", title="Name")
-    total_cores: int | None = Field(None, description="Total number of cores.", title="Total Cores")
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    name: str | None = Field(..., description="Queue name.", title="Name")
     reserved_cores: int | None = Field(
-        None,
+        ...,
         description="Cores currently allocated by scheduler.",
         title="Reserved Cores",
     )
-    total_memory_mb: int | None = Field(None, description="Total memory.", title="Total Memory Mb")
+    total_cores: int | None = Field(..., description="Total number of cores.", title="Total Cores")
+    total_memory_mb: int | None = Field(..., description="Total memory.", title="Total Memory Mb")
     used_memory_mb: int | None = Field(
-        None, description="Memory currently in use.", title="Used Memory Mb"
+        ..., description="Memory currently in use.", title="Used Memory Mb"
     )
 
 
 class Resources(DictModel):
-    num_cores: int | None = Field(None, description="Number of cores.", title="Num Cores")
-    platform: PlatformEnum | None = Field(
-        None,
-        description="Basic platform information. Options are ``'linux'`` and ``'windows'``.",
+    model_config = ConfigDict(
+        extra="forbid",
     )
-    memory: int | None = Field(None, description="Amount of RAM in bytes.", title="Memory")
+    custom: dict[str, Any] | None = Field(
+        None, description="Custom resource properties.", title="Custom"
+    )
     disk_space: int | None = Field(
         None, description="Amount of disk space in bytes.", title="Disk Space"
     )
-    custom: dict[str, bool | int | str | float | None] | None = Field(
-        {}, description="Custom resource properties.", title="Custom"
-    )
+    memory: int | None = Field(None, description="Amount of RAM in bytes.", title="Memory")
+    num_cores: int | None = Field(None, description="Number of cores.", title="Num Cores")
     num_instances: int | None = Field(
         None,
         description="Number of instances/jobs that can be created on the compute resource set.",
         title="Num Instances",
     )
-
-
-class RestLauncherProcessRunner(DictModel):
-    plugin_name: Literal["process_launcher_service"] = Field(..., title="Plugin Name")
-    launcher_url: str | None = Field(
-        "http://localhost:4911",
-        description="URL to use when no URL is specified.",
-        title="Launcher Url",
-    )
-    verify_ssl: bool | None = Field(
-        True,
-        description="Whether to verify the SSL certificate for HTTPS launchers.",
-        title="Verify Ssl",
-    )
-    timeout: int | None = Field(
-        30,
-        description="Timeout in seconds before the request is stopped.",
-        title="Timeout",
-    )
-    shell: bool | None = Field(
-        True,
-        description="Whether to enable the shell interpretation on a subprocess run.",
-        title="Shell",
+    platform: PlatformEnum | None = Field(
+        None, description="Platform type (windows, linux, darwin)"
     )
 
 
-class ScalerApplicationInfo(DictModel):
-    name: str = Field(..., description="Application name.", title="Name")
-    version: str = Field(..., description="Application version.", title="Version")
-    install_path: str = Field(
-        ..., description="Installation path of the application.", title="Install Path"
+class Scaler(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
-    executable: str = Field(
-        ..., description="Executable path to run the application.", title="Executable"
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
     )
-    environment: dict[str, Any] | None = Field(
-        None, description="Environment setup for the process.", title="Environment"
+    build_info: dict[str, Any] | None = Field(
+        None, description="Dictionary with build information.", title="Build Info"
     )
-    capabilities: list[str] | None = Field(
-        None, description="Capabilities of the application.", title="Capabilities"
-    )
-    customization_hook: dict[str, Any] | None = Field(
+    config_modified: datetime | None = Field(
         None,
-        description="Custom hook dictionary for modifying the configuration before performing runs.",
-        title="Customization Hook",
+        description="Date and time of the configuration's last modification.",
+        title="Config Modified",
     )
-    resource_name: str | None = Field(
-        None,
-        description="Kubernetes object (deployment/statefulset) name or solver image that KEDA (Kubernetes Event-driven Autoscaling) is to use as the target resource.",
-        title="Resource Name",
-    )
-    use_local_scratch: bool | None = Field(
-        None,
-        description="Whether to use local storage as the working directory for jobs.",
-        title="Use Local Scratch",
-    )
-    local_scratch_dir: str | None = Field(
-        None,
-        description="Path to the local scratch directory to use as the jobs' working directory.",
-        title="Local Scratch Dir",
-    )
-    exclusive: bool | None = Field(
-        None,
-        description="Whether the scheduler is to hold the nodes exclusively for one request.",
-        title="Exclusive",
-    )
-    distributed: bool | None = Field(
-        None,
-        description="Whether the scheduler is to provide multiple machines to fulfill the request.",
-        title="Distributed",
-    )
-    evaluator_image: str | None = Field(
-        None, description="Evaluator image to use.", title="Evaluator Image"
-    )
-    queue: str | None = Field(
-        None,
-        description="A default queue to request when starting this application on a scheduler.",
-        title="Queue",
-    )
-    scaling_max_eval_instances: int | None = Field(
-        1,
-        description="Maximum number of instances that can be created when scaling up.",
-        title="Scaling Max Eval Instances",
-    )
-    scaling_min_eval_instances: int | None = Field(
-        0,
-        description="Minimum number of instances than can be terminated when scaling down.",
-        title="Scaling Min Eval Instances",
-    )
-    scaling_threshold: int | None = Field(
-        1,
-        description="Threshold value to determine when Kubernetes deployments should be scaled up or down.",
-        title="Scaling Threshold",
-    )
-    cool_down_period: int | None = Field(
-        60,
-        description="Period to wait before scaling down the resource to 0 instances.",
-        title="Cool Down Period",
-    )
-    scaling_factor: int | None = Field(
-        None,
-        description="Number of tasks needed to launch each additional evaluator.",
-        title="Scaling Factor",
-    )
-    debug: bool | None = Field(
-        None,
-        description="Whether to enable additional debug logging and keep job working directories.",
-        title="Debug",
-    )
-
-
-class ScalerRegistration(DictModel):
-    id: str | None = Field(None, description="Unique ID for the worker.", title="Id")
-    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
-    last_modified: datetime | None = Field(
-        None,
-        description="Date and time when the registration was last modified.",
-        title="Last Modified",
+    created_by: str | None = Field(
+        None, description="User who created this scaler", title="Created By"
     )
     host_id: str | None = Field(
         None,
@@ -678,472 +411,1177 @@ class ScalerRegistration(DictModel):
         description="Name of the host that the worker is running on.",
         title="Host Name",
     )
-    username: str | None = Field(
+    id: str | None = Field(None, description="Unique ID for the worker.", title="Id")
+    is_admin: bool | None = Field(None, description="Worker has admin privileges", title="Is Admin")
+    last_modified: datetime | None = Field(
         None,
-        description="Username that the worker authenticated with.",
-        title="Username",
+        description="Date and time when the registration was last modified.",
+        title="Last Modified",
     )
-    user_id: str | None = Field(
-        None, description="User ID that the worker authenticated with.", title="User Id"
+    last_modified_by: str | None = Field(
+        None, description="User who last modified this scaler", title="Last Modified By"
     )
-    platform: str | None = Field(
-        None, description="OS that the worker is running on.", title="Platform"
-    )
-    build_info: dict[str, Any] | None = Field(
-        {}, description="Dictionary with build information.", title="Build Info"
-    )
+    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
     organization_id: str | None = Field(
         None,
         description="Organization (e.g. customer, account) identifier.",
         title="Organization Id",
     )
-    is_admin: bool | None = Field(
-        False, description="Worker has admin privileges", title="Is Admin"
-    )
-    config_modified: datetime | None = Field(
-        None,
-        description="Date and time of the configuration's last modification.",
-        title="Config Modified",
-    )
-
-
-class ScalersCountResponse(DictModel):
-    num_scalers: int | None = Field(0, title="Num Scalers")
-
-
-class ScalersRequest(DictModel):
-    scalers: list[ScalerRegistration] = Field(..., description="Scaler details", title="Scalers")
-
-
-class ScalersResponse(DictModel):
-    scalers: list[ScalerRegistration] = Field(..., description="Scaler details", title="Scalers")
-
-
-class ServiceUserProcessRunner(DictModel):
-    plugin_name: Literal["service_user_module"] = Field(..., title="Plugin Name")
-
-
-class Status(DictModel):
-    time: str = Field(..., title="Time")
-    build: dict[str, Any] = Field(..., title="Build")
-
-
-class AnalyzeRequirements(DictModel):
-    project_id: str | None = Field(None, title="Project Id")
-    project_permissions: list[AnalyzePermission] | None = Field(None, title="Project Permissions")
-    software_requirements: list[AnalyzeRequiredSoftware] | None = Field(
-        None, title="Software Requirements"
-    )
-    resource_requirements: AnalyzeResourceRequirements | None = None
-    evaluator_ids: list[str] | None = Field(None, title="Evaluator Ids")
-    scaler_ids: list[str] | None = Field(None, title="Scaler Ids")
-
-
-class AnalyzeResponseEvaluator(DictModel):
-    resource_requirements: AnalyzeResourceRequirements
-    software_requirements: list[AnalyzeRequiredSoftware] = Field(..., title="Software Requirements")
-    requirements: AnalyzeResponseRequirements
-    evaluator_id: str = Field(..., title="Evaluator Id")
-
-
-class ClusterInfo(DictModel):
-    id: str | None = Field(None, description="Unique ID for the database.", title="Id")
-    crs_id: str | None = Field(None, description="Compute resource set ID.", title="Crs Id")
-    name: str | None = Field(None, description="Cluster name.", title="Name")
-    queues: list[Queue] | None = Field([], title="Queues", validate_default=True)
-    nodes: list[Node] | None = Field([], title="Nodes", validate_default=True)
-    additional_props: dict[str, dict[str, Any]] | None = Field({}, title="Additional Props")
-
-
-class ClusterLoadSnapshot(DictModel):
-    id: str | None = Field(None, description="Unique ID for the database", title="Id")
-    crs_id: str | None = Field(None, description="Compute resource set ID", title="Crs Id")
-    timestamp: datetime | None = Field(
-        None, description="Timestamp of this load data", title="Timestamp"
-    )
-    queue_loads: list[QueueLoad] | None = Field([], title="Queue Loads", validate_default=True)
-
-
-class Context(DictModel):
-    custom: dict[str, int | bool | str | float | None] | None = Field(
-        {}, description="Custom runtime properties.", title="Custom"
-    )
-    machines_list: list[Machine] | None = Field(
-        None,
-        description="List of machines for distributed parallel processing.",
-        title="Machines List",
-    )
-    use_local_scratch: bool | None = Field(
-        False,
-        description="Whether to use local storage as the working directory for jobs.",
-        title="Use Local Scratch",
-    )
-
-
-class EvaluatorResources(DictModel):
-    num_cores: int | None = Field(None, description="Number of cores.", title="Num Cores")
     platform: PlatformEnum | None = Field(
+        None, description="OS that the worker is running on.", title="Platform"
+    )
+    project_list: list[str] | None = Field(
         None,
-        description="Basic platform information. Options are ``'linux'`` and ``'windows'``.",
+        description="IDs of projects that the scaler should work on, in order",
+        title="Project List",
     )
-    memory: int | None = Field(None, description="Amount of RAM in bytes.", title="Memory")
-    disk_space: int | None = Field(
-        None, description="Amount of disk space in bytes.", title="Disk Space"
+    user_id: str | None = Field(
+        None, description="User ID that the worker authenticated with.", title="User Id"
     )
-    custom: dict[str, bool | int | str | float | None] | None = Field(
-        {}, description="Custom resource properties.", title="Custom"
+    username: str | None = Field(
+        None,
+        description="Username that the worker authenticated with.",
+        title="Username",
     )
-    hpc_resources: HpcResources | None = None
 
 
-class OrchestrationInterfacesBackend(DictModel):
-    plugin_name: Literal["orchestration_interfaces"] = Field(..., title="Plugin Name")
+class ScalerApplicationInfo(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    capabilities: list[str] | None = Field(
+        None, description="Capabilities of the application.", title="Capabilities"
+    )
+    cool_down_period: int | None = Field(
+        None,
+        description="Period to wait before scaling down the resource to 0 instances.",
+        title="Cool Down Period",
+    )
+    customization_hook: dict[str, Any] | None = Field(
+        None,
+        description="Custom hook dictionary for modifying the configuration before performing runs.",
+        title="Customization Hook",
+    )
     debug: bool | None = Field(
-        False,
-        description="Whether to enable additional debugging of the backend.",
+        None,
+        description="Whether to enable additional debug logging and keep job working directories.",
         title="Debug",
     )
-    env: dict[str, Any] | None = Field(
+    distributed: bool | None = Field(
         None,
-        description="Static environment variables needed for job execution.",
-        title="Env",
-    )
-    shared_dir: str | None = Field(
-        None, description="Working directory to use.", title="Shared Dir"
-    )
-    working_dir: str | None = Field(
-        None, description="Working directory to use. (Deprecated)", title="Working Dir"
-    )
-    queue_info_path: str | None = Field(
-        None,
-        description="Path of Queue JSON file with addtl. info",
-        title="Queue Info Path",
-    )
-    scheduler_type: str | None = Field(
-        "slurm",
-        description="Job scheduler type, such as ``slurm``, ``pbs``, ``uge``, or ``lsf``, to use in the backend.",
-        title="Scheduler Type",
-    )
-    enable_api: bool | None = Field(
-        False,
-        description="Whether to use the scheduler REST API feature.",
-        title="Enable Api",
-    )
-    base_url: str | None = Field(
-        "http://localhost:5050", description="REST API URL.", title="Base Url"
-    )
-    api_ver: str | None = Field("v0.0.39", description="REST API version.", title="Api Ver")
-    scheduler_queue_default: str | None = Field(
-        None,
-        description="Job scheduler queue to use for submission.",
-        title="Scheduler Queue Default",
-    )
-    scheduler_command_override: str | None = Field(
-        None,
-        description="Path to the JSON file with custom scheduler command definitions.",
-        title="Scheduler Command Override",
-    )
-    scheduler_script_override: str | None = Field(
-        None,
-        description="Path to the shell script to template for the scheduler.",
-        title="Scheduler Script Override",
-    )
-    scheduler_parsing_override: str | None = Field(
-        None,
-        description="Path to the python script that handles the scheduler command output parsing.",
-        title="Scheduler Parsing Override",
-    )
-    evaluator_exe: str | None = Field(
-        None, description="Path to evaluator executable.", title="Evaluator Exe"
-    )
-    evaluator_script_override: str | None = Field(
-        None,
-        description="Path to the shell script to template that runs evaluator.",
-        title="Evaluator Script Override",
-    )
-    exclusive_default: bool | None = Field(
-        False,
-        description="Whether the scheduler is to hold the nodes exclusively for one request.",
-        title="Exclusive Default",
-    )
-    distributed_default: bool | None = Field(
-        True,
         description="Whether the scheduler is to provide multiple machines to fulfill the request.",
-        title="Distributed Default",
+        title="Distributed",
     )
-    num_cores_default: int | None = Field(
-        1,
-        description="Number of cores to request from the scheduler for a task.",
-        title="Num Cores Default",
+    environment: dict[str, str] | None = Field(
+        None, description="Environment setup for the process.", title="Environment"
     )
-    process_runner: (
-        ServiceUserProcessRunner | ProcessLauncherProcessRunner | RestLauncherProcessRunner | None
-    ) = Field(
-        {"plugin_name": "service_user_module"},
-        description="Process runner to execute commands.",
-        discriminator="plugin_name",
-        title="Process Runner",
-        validate_default=True,
+    evaluator_image: str | None = Field(
+        None, description="Evaluator image to use.", title="Evaluator Image"
     )
-    create_workdir: bool | None = Field(
-        True,
-        description="Whether to create base and/or user-specific working directories at runtime.",
-        title="Create Workdir",
+    exclusive: bool | None = Field(
+        None,
+        description="Whether the scheduler is to hold the nodes exclusively for one request.",
+        title="Exclusive",
     )
-    use_local_scratch: bool | None = Field(
-        False,
-        description="Whether to use local storage as the working directory for jobs.",
-        title="Use Local Scratch",
+    executable: str | None = Field(
+        None, description="Executable path to run the application.", title="Executable"
+    )
+    install_path: str | None = Field(
+        None, description="Installation path of the application.", title="Install Path"
     )
     local_scratch_dir: str | None = Field(
         None,
         description="Path to the local scratch directory to use as the jobs' working directory.",
         title="Local Scratch Dir",
     )
+    name: str | None = Field(None, description="Application name.", title="Name")
+    native_submit_options: str | None = Field(
+        None,
+        description="Additional options/flags passed through to the native scheduler submit command (e.g., sbatch/qsub)",
+        title="Native Submit Options",
+    )
+    queue: str | None = Field(
+        None,
+        description="A default queue to request when starting this application on a scheduler.",
+        title="Queue",
+    )
+    resource_name: str | None = Field(
+        None,
+        description="Kubernetes object (deployment/statefulset) name or solver image that KEDA (Kubernetes Event-driven Autoscaling) is to use as the target resource.",
+        title="Resource Name",
+    )
+    scaling_factor: int | None = Field(
+        None,
+        description="Number of tasks needed to launch each additional evaluator.",
+        title="Scaling Factor",
+    )
+    scaling_max_eval_instances: int | None = Field(
+        None,
+        description="Maximum number of instances that can be created when scaling up.",
+        title="Scaling Max Eval Instances",
+    )
+    scaling_min_eval_instances: int | None = Field(
+        None,
+        description="Minimum number of instances than can be terminated when scaling down.",
+        title="Scaling Min Eval Instances",
+    )
+    scaling_threshold: int | None = Field(
+        None,
+        description="Threshold value to determine when Kubernetes deployments should be scaled up or down.",
+        title="Scaling Threshold",
+    )
+    use_local_scratch: bool | None = Field(
+        None,
+        description="Whether to use local storage as the working directory for jobs.",
+        title="Use Local Scratch",
+    )
+    version: str | None = Field(None, description="Application version.", title="Version")
 
 
-class AnalyzeResponse(DictModel):
-    analytics: Analytics | None = None
-    evaluators: list[AnalyzeResponseEvaluator] = Field(..., title="Evaluators")
-    scalers: list[AnalyzeResponseScaler] = Field(..., title="Scalers")
+class ScalerRegistration(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
+    )
+    build_info: dict[str, Any] | None = Field(
+        None, description="Dictionary with build information.", title="Build Info"
+    )
+    config_modified: datetime | None = Field(
+        None,
+        description="Date and time of the configuration's last modification.",
+        title="Config Modified",
+    )
+    created_by: str | None = Field(
+        None, description="User who created this scaler", title="Created By"
+    )
+    host_id: str | None = Field(
+        None,
+        description="Static hardware and configuration-based UUID.",
+        title="Host Id",
+    )
+    host_name: str | None = Field(
+        None,
+        description="Name of the host that the worker is running on.",
+        title="Host Name",
+    )
+    id: str | None = Field(None, description="Unique ID for the worker.", title="Id")
+    is_admin: bool | None = Field(None, description="Worker has admin privileges", title="Is Admin")
+    last_modified: datetime | None = Field(
+        None,
+        description="Date and time when the registration was last modified.",
+        title="Last Modified",
+    )
+    last_modified_by: str | None = Field(
+        None, description="User who last modified this scaler", title="Last Modified By"
+    )
+    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
+    organization_id: str | None = Field(
+        None,
+        description="Organization (e.g. customer, account) identifier.",
+        title="Organization Id",
+    )
+    platform: PlatformEnum | None = Field(
+        None, description="OS that the worker is running on.", title="Platform"
+    )
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the scaler should work on, in order",
+        title="Project List",
+    )
+    user_id: str | None = Field(
+        None, description="User ID that the worker authenticated with.", title="User Id"
+    )
+    username: str | None = Field(
+        None,
+        description="Username that the worker authenticated with.",
+        title="Username",
+    )
 
 
-class ClusterLoadHistoryResponse(DictModel):
-    cluster_load_history: list[ClusterLoadSnapshot] = Field(
-        ..., description="Cluster load history", title="Cluster Load History"
+class ScalerUpdate(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
+    )
+    build_info: dict[str, Any] | None = Field(
+        None, description="Dictionary with build information.", title="Build Info"
+    )
+    config_modified: datetime | None = Field(
+        None,
+        description="Date and time of the configuration's last modification.",
+        title="Config Modified",
+    )
+    created_by: str | None = Field(
+        None, description="User who created this scaler", title="Created By"
+    )
+    host_id: str | None = Field(
+        None,
+        description="Static hardware and configuration-based UUID.",
+        title="Host Id",
+    )
+    host_name: str | None = Field(
+        None,
+        description="Name of the host that the worker is running on.",
+        title="Host Name",
+    )
+    id: str = Field(..., description="Unique identifier - required for PUT operations", title="Id")
+    is_admin: bool | None = Field(None, description="Worker has admin privileges", title="Is Admin")
+    last_modified: datetime | None = Field(
+        None,
+        description="Date and time when the registration was last modified.",
+        title="Last Modified",
+    )
+    last_modified_by: str | None = Field(
+        None, description="User who last modified this scaler", title="Last Modified By"
+    )
+    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
+    organization_id: str | None = Field(
+        None,
+        description="Organization (e.g. customer, account) identifier.",
+        title="Organization Id",
+    )
+    platform: PlatformEnum | None = Field(None, description="OS that the worker is running on.")
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the scaler should work on, in order",
+        title="Project List",
+    )
+    user_id: str | None = Field(
+        None, description="User ID that the worker authenticated with.", title="User Id"
+    )
+    username: str | None = Field(
+        None,
+        description="Username that the worker authenticated with.",
+        title="Username",
+    )
+
+
+class ScalersCountResponse(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    num_scalers: int = Field(..., description="Total number of scalers", title="Num Scalers")
+
+
+class ScalersCountResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    num_scalers: int = Field(..., description="Total number of scalers", title="Num Scalers")
+
+
+class ScalersRequestBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    scalers: list[Scaler] | None = Field(
+        ..., description="List of scalers to create or update", title="Scalers"
+    )
+
+
+class ScalersRequestForUpdateBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    scalers: list[ScalerUpdate] | None = Field(
+        ..., description="List of scalers to update (ID required)", title="Scalers"
+    )
+
+
+class ScalersResponse(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    scalers: list[Scaler] | None = Field(..., description="Scaler details", title="Scalers")
+
+
+class ScalersResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    scalers: list[Scaler] | None = Field(..., description="Scaler details", title="Scalers")
+
+
+class ScalingStrategy(DictModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    match_all_requirements: bool | None = Field(None, title="Match All Requirements")
+    plugin_name: str = Field(..., title="Plugin Name")
+    target_resource_kind: str | None = Field(None, title="Target Resource Kind")
+
+
+class Status(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    build: dict[str, str] = Field(..., description="Build information", title="Build")
+    time: str = Field(..., description="Current server time", title="Time")
+
+
+class AnalyzeRequirements(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    evaluator_ids: list[str] | None = Field(None, title="Evaluator Ids")
+    project_id: str | None = Field(None, title="Project Id")
+    project_permissions: list[AnalyzePermission] | None = Field(None, title="Project Permissions")
+    resource_requirements: AnalyzeResourceRequirements | None = None
+    scaler_ids: list[str] | None = Field(None, title="Scaler Ids")
+    software_requirements: list[AnalyzeRequiredSoftware] | None = Field(
+        None, title="Software Requirements"
+    )
+
+
+class AnalyzeResponseEvaluator(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    evaluator_id: str = Field(..., title="Evaluator Id")
+    requirements: AnalyzeResponseRequirements | None = None
+    resource_requirements: AnalyzeResourceRequirements
+    software_requirements: list[AnalyzeRequiredSoftware] | None = Field(
+        ..., title="Software Requirements"
+    )
+
+
+class Backend(DictModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    api_ver: str | None = Field(None, title="Api Ver")
+    base_url: str | None = Field(None, title="Base Url")
+    cpu_limit: str | float | None = Field(None, title="Cpu Limit")
+    create_workdir: bool | None = Field(None, title="Create Workdir")
+    debug: bool | None = Field(None, title="Debug")
+    distributed_default: bool | None = Field(None, title="Distributed Default")
+    enable_api: bool | None = Field(None, title="Enable Api")
+    env: dict[str, str] | list[EnvItem] | None = Field(None, title="Env")
+    evaluator_exe: str | None = Field(None, title="Evaluator Exe")
+    exclusive_default: bool | None = Field(None, title="Exclusive Default")
+    job_script_template_path: str | None = Field(None, title="Job Script Template Path")
+    local_scratch_dir: str | None = Field(None, title="Local Scratch Dir")
+    memory_limit: str | float | None = Field(None, title="Memory Limit")
+    namespace: str | None = Field(None, title="Namespace")
+    num_cores_default: int | None = Field(None, title="Num Cores Default")
+    persistent_volume_claim_name: str | None = Field(None, title="Persistent Volume Claim Name")
+    plugin_name: str = Field(..., title="Plugin Name")
+    process_runner: ProcessRunner | None = None
+    scheduler_queue_default: str | None = Field(None, title="Scheduler Queue Default")
+    scheduler_type: str | None = Field(None, title="Scheduler Type")
+    shared_dir: str | None = Field(None, title="Shared Dir")
+    target_resource_kind: str | None = Field(None, title="Target Resource Kind")
+    use_local_scratch: bool | None = Field(None, title="Use Local Scratch")
+    use_templates: bool | None = Field(None, title="Use Templates")
+
+
+class ClusterInfo(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    additional_props: dict[str, Any] | None = Field(
+        None, description="Additional cluster properties", title="Additional Props"
+    )
+    crs_id: str | None = Field(None, description="Compute resource set ID.", title="Crs Id")
+    id: str | None = Field(None, description="Unique ID for the database.", title="Id")
+    name: str | None = Field(None, description="Cluster name.", title="Name")
+    nodes: list[Node] | None = Field(None, description="List of compute nodes", title="Nodes")
+    queues: list[Queue] | None = Field(None, description="List of compute queues", title="Queues")
+
+
+class ClusterLoadSnapshot(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    crs_id: str | None = Field(..., description="Compute resource set ID", title="Crs Id")
+    id: str | None = Field(..., description="Unique ID for the database", title="Id")
+    queue_loads: list[QueueLoad] | None = Field(
+        ..., description="List of queue load information", title="Queue Loads"
+    )
+    timestamp: datetime | None = Field(
+        ..., description="Timestamp of this load data", title="Timestamp"
     )
 
 
 class ComputeResourceSet(DictModel):
-    name: str | None = Field(
-        "default", description="Name of the compute resource set.", title="Name"
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
+    )
+    available_applications: list[ScalerApplicationInfo] | None = Field(
+        None,
+        description="List of available applications.",
+        title="Available Applications",
+    )
+    available_resources: Resources | None = Field(
+        None, description="Available resources in the compute resource set."
+    )
+    backend: Backend | None = Field(
+        None, description="Backend to use in the compute resource set.", title="Backend"
+    )
+    created_by: str | None = Field(
+        None,
+        description="User who created this compute resource set",
+        title="Created By",
+    )
+    evaluator_auto_shutdown_time: int | None = Field(
+        None,
+        description="Time after which to shut down the evaluator if it is not running any jobs.",
+        title="Evaluator Auto Shutdown Time",
+    )
+    evaluator_loop_interval: int | None = Field(
+        None,
+        description="Number of seconds between each iteration of the evaluator's main loop.",
+        title="Evaluator Loop Interval",
+    )
+    evaluator_optimized_move: bool | None = Field(
+        None,
+        description="Whether to use optimized move operations when moving files within the same filesystem.",
+        title="Evaluator Optimized Move",
+    )
+    evaluator_requirements_matching: bool | None = Field(
+        None,
+        description="Whether the evaluators should do matching of resource and software requirements.",
+        title="Evaluator Requirements Matching",
+    )
+    evaluator_task_directory_cleanup: EvaluatorTaskDirectoryCleanup | None = Field(
+        None,
+        description="Cleanup policy for task directories that are passed to evaluators.",
+        title="Evaluator Task Directory Cleanup",
     )
     id: str | None = Field(None, description="ID for the resource set.", title="Id")
+    last_modified: datetime | None = Field(
+        None, description="Last modified time.", title="Last Modified"
+    )
+    last_modified_by: str | None = Field(
+        None,
+        description="User who last modified this compute resource set",
+        title="Last Modified By",
+    )
+    name: str | None = Field(None, description="Name of the compute resource set.", title="Name")
     scaler_id: str | None = Field(
         None,
         description="Temporary. To be removed after transitioning to client_id.",
         title="Scaler Id",
     )
-    last_modified: datetime | None = Field(
-        None, description="Last modified time.", title="Last Modified"
-    )
-    backend: (
-        KubernetesKedaBackend
-        | OrchestrationInterfacesBackend
-        | OCMBackend
-        | LocalBackend
-        | MockupBackend
-        | None
-    ) = Field(
-        {"plugin_name": "local", "debug": False},
-        description="Backend to use in the compute resource set.",
-        discriminator="plugin_name",
-        title="Backend",
-        validate_default=True,
-    )
-    scaling_strategy: MaxAvailableResourceScaling | KubernetesResourceScaling | None = Field(
-        {
-            "plugin_name": "max_available_resource_scaling",
-            "scaling_factor": 1,
-            "match_all_requirements": False,
-        },
+    scaling_strategy: ScalingStrategy | None = Field(
+        None,
         description="Scaling strategy to use in the compute resource set.",
-        discriminator="plugin_name",
         title="Scaling Strategy",
-        validate_default=True,
     )
-    available_resources: Resources | None = Field(
-        {"custom": {}},
-        description="Available resources in the compute resource set.",
-        validate_default=True,
+
+
+class ComputeResourceSetUpdate(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
     )
     available_applications: list[ScalerApplicationInfo] | None = Field(
-        [],
+        None,
         description="List of available applications.",
         title="Available Applications",
-        validate_default=True,
     )
-    evaluator_requirements_matching: bool | None = Field(
-        False,
-        description="Whether the evaluators should do matching of resource and software requirements.",
-        title="Evaluator Requirements Matching",
+    available_resources: Resources | None = Field(
+        None, description="Available resources in the compute resource set."
     )
-    evaluator_task_directory_cleanup: EvaluatorTaskDirectoryCleanup | None = Field(
-        "always",
-        description="Cleanup policy for task directories that are passed to evaluators.",
-        title="Evaluator Task Directory Cleanup",
+    backend: Backend | None = Field(None, description="Backend to use in the compute resource set.")
+    created_by: str | None = Field(
+        None,
+        description="User who created this compute resource set",
+        title="Created By",
     )
     evaluator_auto_shutdown_time: int | None = Field(
-        20,
+        None,
         description="Time after which to shut down the evaluator if it is not running any jobs.",
         title="Evaluator Auto Shutdown Time",
     )
     evaluator_loop_interval: int | None = Field(
-        5,
+        None,
         description="Number of seconds between each iteration of the evaluator's main loop.",
         title="Evaluator Loop Interval",
     )
     evaluator_optimized_move: bool | None = Field(
-        False,
+        None,
         description="Whether to use optimized move operations when moving files within the same filesystem.",
         title="Evaluator Optimized Move",
     )
+    evaluator_requirements_matching: bool | None = Field(
+        None,
+        description="Whether the evaluators should do matching of resource and software requirements.",
+        title="Evaluator Requirements Matching",
+    )
+    evaluator_task_directory_cleanup: EvaluatorTaskDirectoryCleanup | None = Field(
+        None,
+        description="Cleanup policy for task directories that are passed to evaluators.",
+        title="Evaluator Task Directory Cleanup",
+    )
+    id: str = Field(..., description="Unique identifier - required for PUT operations", title="Id")
+    last_modified: datetime | None = Field(
+        None, description="Last modified time.", title="Last Modified"
+    )
+    last_modified_by: str | None = Field(
+        None,
+        description="User who last modified this compute resource set",
+        title="Last Modified By",
+    )
+    name: str | None = Field(None, description="Name of the compute resource set.", title="Name")
+    scaler_id: str | None = Field(
+        None,
+        description="Temporary. To be removed after transitioning to client_id.",
+        title="Scaler Id",
+    )
+    scaling_strategy: ScalingStrategy | None = Field(
+        None, description="Scaling strategy to use in the compute resource set."
+    )
 
 
-class ComputeResourceSetsRequest(DictModel):
-    compute_resource_sets: list[ComputeResourceSet] = Field(
-        ..., description="Compute resource set details", title="Compute Resource Sets"
+class ComputeResourceSetsRequestBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    compute_resource_sets: list[ComputeResourceSet] | None = Field(
+        ...,
+        description="List of compute resource sets to create or update",
+        title="Compute Resource Sets",
+    )
+
+
+class ComputeResourceSetsRequestForUpdateBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    compute_resource_sets: list[ComputeResourceSetUpdate] | None = Field(
+        ...,
+        description="List of compute resource sets to update (ID required)",
+        title="Compute Resource Sets",
     )
 
 
 class ComputeResourceSetsResponse(DictModel):
-    compute_resource_sets: list[ComputeResourceSet] = Field(
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    compute_resource_sets: list[ComputeResourceSet] | None = Field(
         ..., description="Compute resource set details", title="Compute Resource Sets"
     )
 
 
-class EvaluatorConfiguration(DictModel):
-    id: str | None = Field(None, description="Unique database ID (read-only).", title="Id")
-    evaluator_id: str | None = Field(
-        None,
-        description="ID of the parent evaluator (read-only).",
-        title="Evaluator Id",
+class ComputeResourceSetsResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
+    compute_resource_sets: list[ComputeResourceSet] | None = Field(
+        ..., description="Compute resource set details", title="Compute Resource Sets"
+    )
+
+
+class Evaluator(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
+    )
+    build_info: dict[str, Any] | None = Field(
+        None, description="Dictionary with build information.", title="Build Info"
+    )
+    change_requested: datetime | None = Field(
+        None,
+        description="Date and time of the configuration's last modification request.",
+        title="Change Requested",
+    )
+    compute_resource_set_id: str | None = Field(
+        None,
+        description="ID of the compute resource set that the evaluator belongs to.",
+        title="Compute Resource Set Id",
+    )
+    created_by: str | None = Field(
+        None, description="User who created this evaluator", title="Created By"
+    )
+    host_id: str | None = Field(
+        None,
+        description="Static hardware and configuration-based UUID.",
+        title="Host Id",
+    )
+    host_name: str | None = Field(
+        None,
+        description="Name of the host that the worker is running on.",
+        title="Host Name",
+    )
+    house_cleaned: bool | None = Field(
+        None,
+        description="Flag indicating housekeeper has processed abnormal shutdown_status.",
+        title="House Cleaned",
+    )
+    id: str | None = Field(None, description="Unique ID for the worker.", title="Id")
+    is_admin: bool | None = Field(None, description="Worker has admin privileges", title="Is Admin")
     last_modified: datetime | None = Field(
-        None, description="Last modified time.", title="Last Modified"
-    )
-    working_directory: str | None = Field(None, title="Working Directory")
-    local_file_cache_max_size: int | None = Field(
         None,
-        description="Maximum allowed cache size in bytes.",
-        title="Local File Cache Max Size",
+        description="Date and time when the registration was last modified.",
+        title="Last Modified",
     )
-    max_num_parallel_tasks: int | None = Field(None, title="Max Num Parallel Tasks")
-    task_directory_cleanup: TaskDirectoryCleanup | None = Field(
-        None, title="Task Directory Cleanup"
+    last_modified_by: str | None = Field(
+        None,
+        description="User who last modified this evaluator",
+        title="Last Modified By",
     )
-    resources: EvaluatorResources | None = Field({"custom": {}}, validate_default=True)
-    task_manager_type: str | None = Field(None, title="Task Manager Type")
-    loop_interval: float | None = Field(
-        5.0,
-        description="Number of seconds between each iteration of the evaluator's main loop.",
-        title="Loop Interval",
+    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
+    organization_id: str | None = Field(
+        None,
+        description="Organization (e.g. customer, account) identifier.",
+        title="Organization Id",
     )
-    local_file_cache: bool | None = Field(
-        True,
-        description="Whether to configure a local file cache in the file tool.",
-        title="Local File Cache",
-    )
-    applications: list[ApplicationInfo] | None = Field(
-        [],
-        description="List of available applications.",
-        title="Applications",
-        validate_default=True,
-    )
-    project_server_select: bool | None = Field(
-        True,
-        description="Whether to get project assignments from the server instead of using the locally set values.",
-        title="Project Server Select",
-    )
-    project_list: list[str] | None = Field(
-        [],
-        description="IDs of projects that the evaluator should work on, in order.",
-        title="Project List",
+    platform: PlatformEnum | None = Field(
+        None, description="OS that the worker is running on.", title="Platform"
     )
     project_assignment_mode: str | None = Field(
-        "all_active",
-        description="How the evaluator selects projects to work on. Options are: disabled, all_active, list.",
+        None,
+        description="How the evaluator selects projects to work on. Options: disabled, all_active, list",
         title="Project Assignment Mode",
     )
-    context: Context | None = Field(
-        {"custom": {}, "use_local_scratch": False},
-        description="Runtime properties to pass to executed tasks.",
-        validate_default=True,
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the evaluator should work on, in order",
+        title="Project List",
+    )
+    shutdown_status: ShutdownStatus | None = Field(
+        None,
+        description="Status of Evaluator shutdown (default='unset').  Only Evaluator should set 'normal' status. Other statuses inferred by monitoring service.",
+        title="Shutdown Status",
+    )
+    user_id: str | None = Field(
+        None, description="User ID that the worker authenticated with.", title="User Id"
+    )
+    username: str | None = Field(
+        None,
+        description="Username that the worker authenticated with.",
+        title="Username",
+    )
+
+
+class EvaluatorContext(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    custom: dict[str, Any] | None = Field(
+        None, description="Custom runtime properties", title="Custom"
+    )
+    machines_list: list[EvaluatorMachine] | None = Field(
+        None,
+        description="List of machines for distributed parallel processing",
+        title="Machines List",
+    )
+    use_local_scratch: bool | None = Field(
+        None,
+        description="Whether to use local scratch as the working directory",
+        title="Use Local Scratch",
+    )
+
+
+class EvaluatorRegistration(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
+    )
+    build_info: dict[str, Any] | None = Field(
+        None, description="Dictionary with build information.", title="Build Info"
+    )
+    change_requested: datetime | None = Field(
+        None,
+        description="Date and time of the configuration's last modification request.",
+        title="Change Requested",
+    )
+    compute_resource_set_id: str | None = Field(
+        None,
+        description="ID of the compute resource set that the evaluator belongs to.",
+        title="Compute Resource Set Id",
+    )
+    created_by: str | None = Field(
+        None, description="User who created this evaluator", title="Created By"
+    )
+    host_id: str | None = Field(
+        None,
+        description="Static hardware and configuration-based UUID.",
+        title="Host Id",
+    )
+    host_name: str | None = Field(
+        None,
+        description="Name of the host that the worker is running on.",
+        title="Host Name",
+    )
+    house_cleaned: bool | None = Field(
+        None,
+        description="Flag indicating housekeeper has processed abnormal shutdown_status.",
+        title="House Cleaned",
+    )
+    id: str | None = Field(None, description="Unique ID for the worker.", title="Id")
+    is_admin: bool | None = Field(None, description="Worker has admin privileges", title="Is Admin")
+    last_modified: datetime | None = Field(
+        None,
+        description="Date and time when the registration was last modified.",
+        title="Last Modified",
+    )
+    last_modified_by: str | None = Field(
+        None,
+        description="User who last modified this evaluator",
+        title="Last Modified By",
+    )
+    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
+    organization_id: str | None = Field(
+        None,
+        description="Organization (e.g. customer, account) identifier.",
+        title="Organization Id",
+    )
+    platform: PlatformEnum | None = Field(
+        None, description="OS that the worker is running on.", title="Platform"
+    )
+    project_assignment_mode: str | None = Field(
+        None,
+        description="How the evaluator selects projects to work on. Options: disabled, all_active, list",
+        title="Project Assignment Mode",
+    )
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the evaluator should work on, in order",
+        title="Project List",
+    )
+    shutdown_status: ShutdownStatus | None = Field(
+        None,
+        description="Status of Evaluator shutdown (default='unset').  Only Evaluator should set 'normal' status. Other statuses inferred by monitoring service.",
+        title="Shutdown Status",
+    )
+    user_id: str | None = Field(
+        None, description="User ID that the worker authenticated with.", title="User Id"
+    )
+    username: str | None = Field(
+        None,
+        description="Username that the worker authenticated with.",
+        title="Username",
+    )
+
+
+class EvaluatorResources(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    custom: dict[str, Any] | None = Field(
+        None, description="Custom resource properties.", title="Custom"
+    )
+    disk_space: int | None = Field(
+        None, description="Amount of disk space in bytes.", title="Disk Space"
+    )
+    hpc_resources: EvaluatorHpcResources | None = Field(None, description="HPC-specific resources")
+    memory: int | None = Field(None, description="Amount of RAM in bytes.", title="Memory")
+    num_cores: int | None = Field(None, description="Number of cores", title="Num Cores")
+    platform: PlatformEnum | None = Field(
+        None,
+        description="Basic platform information. Options are ``'linux'``, ``'windows'``, and ``'darwin'``.",
+    )
+
+
+class EvaluatorUpdate(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    account_id: str | None = Field(
+        None, description="Account ID for multi-tenancy", title="Account Id"
+    )
+    build_info: dict[str, Any] | None = Field(
+        None, description="Dictionary with build information.", title="Build Info"
+    )
+    change_requested: datetime | None = Field(
+        None,
+        description="Date and time of the configuration's last modification request.",
+        title="Change Requested",
+    )
+    compute_resource_set_id: str | None = Field(
+        None,
+        description="ID of the compute resource set that the evaluator belongs to.",
+        title="Compute Resource Set Id",
+    )
+    created_by: str | None = Field(
+        None, description="User who created this evaluator", title="Created By"
+    )
+    host_id: str | None = Field(
+        None,
+        description="Static hardware and configuration-based UUID.",
+        title="Host Id",
+    )
+    host_name: str | None = Field(
+        None,
+        description="Name of the host that the worker is running on.",
+        title="Host Name",
+    )
+    house_cleaned: bool | None = Field(
+        None,
+        description="Flag indicating housekeeper has processed abnormal shutdown_status.",
+        title="House Cleaned",
+    )
+    id: str = Field(..., description="Unique identifier - required for PUT operations", title="Id")
+    is_admin: bool | None = Field(None, description="Worker has admin privileges", title="Is Admin")
+    last_modified: datetime | None = Field(
+        None,
+        description="Date and time when the registration was last modified.",
+        title="Last Modified",
+    )
+    last_modified_by: str | None = Field(
+        None,
+        description="User who last modified this evaluator",
+        title="Last Modified By",
+    )
+    name: str | None = Field(None, description="User-defined name for the worker.", title="Name")
+    organization_id: str | None = Field(
+        None,
+        description="Organization (e.g. customer, account) identifier.",
+        title="Organization Id",
+    )
+    platform: PlatformEnum | None = Field(None, description="OS that the worker is running on.")
+    project_assignment_mode: str | None = Field(
+        None,
+        description="How the evaluator selects projects to work on. Options: disabled, all_active, list",
+        title="Project Assignment Mode",
+    )
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the evaluator should work on, in order",
+        title="Project List",
+    )
+    shutdown_status: ShutdownStatus | None = Field(
+        None,
+        description="Status of Evaluator shutdown (default='unset').  Only Evaluator should set 'normal' status. Other statuses inferred by monitoring service.",
+        title="Shutdown Status",
+    )
+    user_id: str | None = Field(
+        None, description="User ID that the worker authenticated with.", title="User Id"
+    )
+    username: str | None = Field(
+        None,
+        description="Username that the worker authenticated with.",
+        title="Username",
+    )
+
+
+class EvaluatorsRequestBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    evaluators: list[Evaluator] | None = Field(
+        ..., description="List of evaluators to create or update", title="Evaluators"
+    )
+
+
+class EvaluatorsRequestForUpdateBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    evaluators: list[EvaluatorUpdate] | None = Field(
+        ...,
+        description="List of evaluators to update (ID required)",
+        title="Evaluators",
+    )
+
+
+class EvaluatorsResponse(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    evaluators: list[Evaluator] | None = Field(
+        ..., description="Evaluator details", title="Evaluators"
+    )
+
+
+class EvaluatorsResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    evaluators: list[Evaluator] | None = Field(
+        ..., description="Evaluator details", title="Evaluators"
+    )
+
+
+class ScalersInfoResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    compute_resources: list[ComputeResourceSet] | None = Field(
+        ...,
+        description="List of compute resource sets linked by scaler_id",
+        title="Compute Resources",
+    )
+    queue_info: list[ClusterInfo] | None = Field(
+        ..., description="List of cluster queue information", title="Queue Info"
+    )
+    scalers: list[Scaler] | None = Field(..., description="List of scalers", title="Scalers")
+
+
+class AnalyzeResponse(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    analytics: AnalyticsData | None = None
+    evaluators: list[AnalyzeResponseEvaluator] | None = Field(..., title="Evaluators")
+    scalers: list[AnalyzeResponseScaler] | None = Field(..., title="Scalers")
+
+
+class AnalyzeResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    analytics: AnalyticsData | None = None
+    evaluators: list[AnalyzeResponseEvaluator] | None = Field(..., title="Evaluators")
+    scalers: list[AnalyzeResponseScaler] | None = Field(..., title="Scalers")
+
+
+class ClusterLoadHistoryResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    cluster_load_history: list[ClusterLoadSnapshot] | None = Field(
+        ..., description="Cluster load history", title="Cluster Load History"
+    )
+
+
+class ConfigurationUpdate(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    applications: list[EvaluatorApplicationInfo] | None = Field(
+        None, description="List of available applications", title="Applications"
+    )
+    applied: bool | None = Field(
+        None,
+        description="Whether the update has been applied. Default: false",
+        title="Applied",
+    )
+    context: EvaluatorContext | None = Field(
+        None, description="Runtime properties to pass to executed tasks"
+    )
+    evaluator_id: str | None = Field(None, description="Evaluator identifier", title="Evaluator Id")
+    id: str | None = Field(None, description="Unique identifier for the update", title="Id")
+    last_modified: datetime | None = Field(
+        None, description="Last modified timestamp", title="Last Modified"
+    )
+    local_file_cache: bool | None = Field(
+        None,
+        description="Whether to configure a local file cache",
+        title="Local File Cache",
+    )
+    local_file_cache_max_size: int | None = Field(
+        None,
+        description="Maximum allowed cache size in bytes",
+        title="Local File Cache Max Size",
+    )
+    loop_interval: float | None = Field(
+        None,
+        description="Seconds between evaluator main-loop iterations",
+        title="Loop Interval",
+    )
+    max_num_parallel_tasks: int | None = Field(
+        None,
+        description="Maximum number of parallel tasks",
+        title="Max Num Parallel Tasks",
+    )
+    name: str | None = Field(None, description="Configuration name", title="Name")
+    project_assignment_mode: str | None = Field(
+        None,
+        description="How the evaluator selects projects",
+        title="Project Assignment Mode",
+    )
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the evaluator should work on, in order",
+        title="Project List",
+    )
+    project_server_select: bool | None = Field(
+        None,
+        description="Whether to get project assignments from the server",
+        title="Project Server Select",
+    )
+    resources: EvaluatorResources | None = Field(None, description="Evaluator hardware resources")
+    task_directory_cleanup: str | None = Field(
+        None,
+        description="Cleanup policy for task directories",
+        title="Task Directory Cleanup",
+    )
+    task_manager_type: str | None = Field(
+        None, description="Task manager type", title="Task Manager Type"
+    )
+    update: dict[str, Any] | None = Field(None, description="Update data", title="Update")
+    working_directory: str | None = Field(
+        None, description="Working directory", title="Working Directory"
+    )
+
+
+class ConfigurationUpdatesResponseBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    configuration_updates: list[ConfigurationUpdate] | None = Field(
+        ..., description="List of configuration updates", title="Configuration Updates"
+    )
+
+
+class EvaluatorConfiguration(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    applications: list[EvaluatorApplicationInfo] | None = Field(
+        None, description="List of available applications", title="Applications"
+    )
+    context: EvaluatorContext | None = Field(
+        None, description="Runtime properties to pass to executed tasks"
+    )
+    evaluator_id: str | None = Field(None, description="Evaluator identifier", title="Evaluator Id")
+    id: str | None = Field(None, description="Unique identifier for the configuration", title="Id")
+    last_modified: datetime | None = Field(
+        None, description="Last modified timestamp", title="Last Modified"
+    )
+    local_file_cache: bool | None = Field(
+        None,
+        description="Whether to configure a local file cache",
+        title="Local File Cache",
+    )
+    local_file_cache_max_size: int | None = Field(
+        None,
+        description="Maximum allowed cache size in bytes",
+        title="Local File Cache Max Size",
+    )
+    loop_interval: float | None = Field(
+        None,
+        description="Seconds between evaluator main-loop iterations",
+        title="Loop Interval",
+    )
+    max_num_parallel_tasks: int | None = Field(
+        None,
+        description="Maximum number of parallel tasks",
+        title="Max Num Parallel Tasks",
+    )
+    name: str | None = Field(None, description="Configuration name", title="Name")
+    project_assignment_mode: str | None = Field(
+        None,
+        description="How the evaluator selects projects. Options: disabled, all_active, list",
+        title="Project Assignment Mode",
+    )
+    project_list: list[str] | None = Field(
+        None,
+        description="IDs of projects that the evaluator should work on, in order",
+        title="Project List",
+    )
+    project_server_select: bool | None = Field(
+        None,
+        description="Whether to get project assignments from the server",
+        title="Project Server Select",
+    )
+    resources: EvaluatorResources | None = Field(None, description="Evaluator hardware resources")
+    task_directory_cleanup: str | None = Field(
+        None,
+        description="Cleanup policy for task directories",
+        title="Task Directory Cleanup",
+    )
+    task_manager_type: str | None = Field(
+        None, description="Task manager type", title="Task Manager Type"
+    )
+    working_directory: str | None = Field(
+        None, description="Working directory", title="Working Directory"
     )
 
 
 class EvaluatorConfigurationUpdate(DictModel):
-    id: str | None = Field(None, description="Unique database ID (read-only).", title="Id")
-    evaluator_id: str | None = Field(
-        None,
-        description="ID of the parent evaluator (read-only).",
-        title="Evaluator Id",
+    model_config = ConfigDict(
+        extra="forbid",
     )
+    applications: list[EvaluatorApplicationInfo] | None = Field(
+        None, description="List of available applications", title="Applications"
+    )
+    applied: bool | None = Field(
+        None,
+        description="Whether the update has been applied. Default: false",
+        title="Applied",
+    )
+    context: EvaluatorContext | None = Field(
+        None, description="Runtime properties to pass to executed tasks"
+    )
+    evaluator_id: str | None = Field(None, description="Evaluator identifier", title="Evaluator Id")
+    id: str | None = Field(None, description="Unique identifier for the update", title="Id")
     last_modified: datetime | None = Field(
-        None, description="Last modified time.", title="Last Modified"
-    )
-    working_directory: str | None = Field(None, title="Working Directory")
-    local_file_cache_max_size: int | None = Field(
-        None,
-        description="Maximum allowed cache size in bytes.",
-        title="Local File Cache Max Size",
-    )
-    max_num_parallel_tasks: int | None = Field(None, title="Max Num Parallel Tasks")
-    task_directory_cleanup: TaskDirectoryCleanup | None = Field(
-        None, title="Task Directory Cleanup"
-    )
-    resources: EvaluatorResources | None = Field({"custom": {}}, validate_default=True)
-    name: str | None = Field(
-        None,
-        description="Update the name of the evaluator, which updates the registration.",
-        title="Name",
-    )
-    loop_interval: float | None = Field(
-        None,
-        description="Number of seconds between each iteration of the evaluator's main loop.",
-        title="Loop Interval",
+        None, description="Last modified timestamp", title="Last Modified"
     )
     local_file_cache: bool | None = Field(
         None,
-        description="Whether to configure a local file cache in the file tool.",
+        description="Whether to configure a local file cache",
         title="Local File Cache",
     )
-    applications: list[ApplicationInfo] | None = Field(
-        [],
-        description="List of available applications.",
-        title="Applications",
-        validate_default=True,
+    local_file_cache_max_size: int | None = Field(
+        None,
+        description="Maximum allowed cache size in bytes",
+        title="Local File Cache Max Size",
+    )
+    loop_interval: float | None = Field(
+        None,
+        description="Seconds between evaluator main-loop iterations",
+        title="Loop Interval",
+    )
+    max_num_parallel_tasks: int | None = Field(
+        None,
+        description="Maximum number of parallel tasks",
+        title="Max Num Parallel Tasks",
+    )
+    name: str | None = Field(None, description="Configuration name", title="Name")
+    project_assignment_mode: str | None = Field(
+        None,
+        description="How the evaluator selects projects",
+        title="Project Assignment Mode",
     )
     project_list: list[str] | None = Field(
         None,
-        description="IDs of projects that the evaluator should work on, in order.",
+        description="IDs of projects that the evaluator should work on, in order",
         title="Project List",
     )
-    project_assignment_mode: str | None = Field(
+    project_server_select: bool | None = Field(
         None,
-        description="How the evaluator selects projects to work on. Options are: disabled, all_active, list.",
-        title="Project Assignment Mode",
+        description="Whether to get project assignments from the server",
+        title="Project Server Select",
     )
-    context: ContextUpdate | None = Field(
-        {"custom": {}},
-        description="Runtime properties to pass to executed tasks.",
-        validate_default=True,
+    resources: EvaluatorResources | None = Field(None, description="Evaluator hardware resources")
+    task_directory_cleanup: str | None = Field(
+        None,
+        description="Cleanup policy for task directories",
+        title="Task Directory Cleanup",
     )
-
-
-class EvaluatorConfigurationUpdatesRequest(DictModel):
-    configuration_updates: list[EvaluatorConfigurationUpdate] = Field(
-        ..., description="Configuration update details", title="Configuration Updates"
+    task_manager_type: str | None = Field(
+        None, description="Task manager type", title="Task Manager Type"
     )
-
-
-class EvaluatorConfigurationUpdatesResponse(DictModel):
-    configuration_updates: list[EvaluatorConfigurationUpdate] = Field(
-        ..., description="Configuration update details", title="Configuration Updates"
+    update: dict[str, Any] | None = Field(None, description="Update data", title="Update")
+    working_directory: str | None = Field(
+        None, description="Working directory", title="Working Directory"
     )
 
 
-class EvaluatorConfigurationsResponse(DictModel):
-    configurations: list[EvaluatorConfiguration] = Field(
-        ..., description="Evaluator configurations", title="Configurations"
+class EvaluatorConfigurationUpdatesRequestBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    configuration_updates: list[ConfigurationUpdate] | None = Field(
+        ...,
+        description="List of configuration updates to create",
+        title="Configuration Updates",
     )
 
 
-class ScalersInfoResponse(DictModel):
-    scalers: list[ScalerRegistration] = Field(..., description="Scaler details", title="Scalers")
-    compute_resources: list[ComputeResourceSet] | None = Field(
-        None, description="Compute resource details", title="Compute Resources"
+class EvaluatorConfigurationsOutputBody(DictModel):
+    model_config = ConfigDict(
+        extra="forbid",
     )
-    queue_info: list[ClusterInfo] | None = Field(
-        None, description="Queue information details", title="Queue Info"
+    configurations: list[EvaluatorConfiguration] | None = Field(
+        ..., description="List of evaluator configurations", title="Configurations"
     )
