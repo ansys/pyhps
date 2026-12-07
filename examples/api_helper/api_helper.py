@@ -35,6 +35,7 @@ Examples::
 
     python api_helper.py projects --access-token $TOKEN --filter nozzle --verbose
     python api_helper.py projects --monitor --remove quick old broken
+    python api_helper.py projects --max-projects 0
     python api_helper.py rms --url https://hps.example.com/hps --headers accountId:12345678
 """
 
@@ -56,6 +57,7 @@ from ansys.hps.client.rms import ClusterInfo, ComputeResourceSet, RmsApi
 log = logging.getLogger(__name__)
 
 PAGE_SIZE = 100
+FETCH_PAGE_SIZE = 20
 MONITOR_INTERVAL_S = 10
 REMOVE_CHOICES = ["quick", "old", "broken"]
 STATUS_KEYS = ["evaluated", "pending", "failed", "running", "timeout"]
@@ -86,6 +88,36 @@ def _get_all(list_fn, count_fn) -> list:
         if not page:
             break
         items.extend(page)
+    return items
+
+
+def _fetch_all(list_fn, what: str, max_items: int | None = None) -> list:
+    """Fetch objects page by page, stopping at ``max_items`` if given.
+
+    Logs once more than a first page of items is received, so short lists print nothing extra.
+    """
+    items: list = []
+    seen: set[str] = set()
+    announced = False
+    while max_items is None or len(items) < max_items:
+        offset = len(items)
+        limit = FETCH_PAGE_SIZE
+        if max_items is not None:
+            limit = min(limit, max_items - offset)
+        page = list_fn(limit=limit, offset=offset)
+        if not page:
+            break
+        new = [item for item in page if item.id not in seen]
+        if max_items is not None:
+            new = new[: max_items - offset]
+        if not new:
+            log.warning(f"Server returned only {what} already fetched; stopping")
+            break
+        seen.update(item.id for item in new)
+        items.extend(new)
+        if len(items) > FETCH_PAGE_SIZE and not announced:
+            log.info(f"Over {FETCH_PAGE_SIZE} {what}; fetching the rest in pages")
+            announced = True
     return items
 
 
@@ -125,8 +157,12 @@ def _removal_reason(project: Project, age_hours: int, remove: list[str]) -> str 
 def _show_files(proj_api: ProjectApi, file_ids: list[str]) -> None:
     if not file_ids:
         return
-    response = proj_api.client.session.post(proj_api.url + "/files:query", json={"id": file_ids})
-    files: list[File] = File.Meta.schema(many=True).load(response.json()["files"])
+    files: list[File] = []
+    for start in range(0, len(file_ids), FETCH_PAGE_SIZE):
+        response = proj_api.client.session.post(
+            proj_api.url + "/files:query", json={"id": file_ids[start : start + FETCH_PAGE_SIZE]}
+        )
+        files.extend(File.Meta.schema(many=True).load(response.json()["files"]))
     for name, count in Counter(f.name for f in files).items():
         group = [f for f in files if f.name == name]
         if count > 3:
@@ -184,7 +220,7 @@ def _show_project(client, jms_api: JmsApi, project: Project, args) -> None:
         return
 
     proj_api = ProjectApi(client, project.id)
-    tasks = proj_api.get_tasks()
+    tasks = _fetch_all(lambda **page: proj_api.get_tasks(sort="id", **page), "tasks")
     if not tasks:
         log.info("    === No Tasks")
         return
@@ -199,7 +235,23 @@ def _show_project(client, jms_api: JmsApi, project: Project, args) -> None:
 
 def show_projects(client, args) -> None:
     jms_api = JmsApi(client)
-    projects: list[Project] = jms_api.get_projects(statistics=True, sort="-modification_time")
+    # Newest-modified first, matching the display order. If projects change while paging,
+    # offsets can shift; _fetch_all drops the resulting duplicates.
+    max_projects = args.max_projects or None
+    projects: list[Project] = _fetch_all(
+        lambda **page: jms_api.get_projects(statistics=True, sort="-modification_time", **page),
+        "projects",
+        max_projects,
+    )
+    if (
+        max_projects is not None
+        and max_projects > FETCH_PAGE_SIZE
+        and len(projects) == max_projects
+    ):
+        log.info(
+            f"Fetched up to {max_projects} most recently modified projects"
+            " (use --max-projects 0 for all)"
+        )
 
     if args.filter:
         log.info(f"Filtering projects by name or ID containing '{args.filter}'")
@@ -341,6 +393,13 @@ def check_rms(client, args) -> None:
         log.info(f"    {crs.name}: {crs.id} scaler_id={crs.scaler_id}")
 
 
+def _non_negative_int(value: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return number
+
+
 def _parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -351,6 +410,13 @@ def _parse_args(argv=None) -> argparse.Namespace:
         "projects", parents=[base_parser], help="List, monitor or remove projects."
     )
     projects.add_argument("-f", "--filter", default=None, help="Match projects by name or ID.")
+    projects.add_argument(
+        "-n",
+        "--max-projects",
+        type=_non_negative_int,
+        default=100,
+        help="Check only the N most recently modified projects (default 100; 0 for all).",
+    )
     projects.add_argument("-v", "--verbose", action="store_true", help="Show tasks and files.")
     projects.add_argument("-m", "--monitor", action="store_true", help="Refresh until stopped.")
     projects.add_argument(
