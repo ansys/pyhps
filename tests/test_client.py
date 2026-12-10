@@ -415,6 +415,25 @@ def test_token_refresh_callback_receives_access_token():
     assert client.session.headers["Authorization"] == f"Bearer {received_tokens[0]}"
 
 
+def test_refresh_access_token_updates_running_data_transfer_worker():
+    """A successful refresh updates the credentials used by a running DT worker."""
+    client = _build_client_with_mocked_auth()
+    mock_dt_client = Mock()
+    mock_dt_client.binary_config = Mock()
+    client._dt_client = mock_dt_client
+    refreshed_tokens = {
+        "access_token": "refreshed_access_token",
+        "refresh_token": "refreshed_refresh_token",
+        "expires_in": 3600,
+        "refresh_expires_in": 86400,
+    }
+
+    with patch("ansys.hps.client.client.authenticate", return_value=refreshed_tokens):
+        client.refresh_access_token()
+
+    mock_dt_client.binary_config.update.assert_called_once_with(token="refreshed_access_token")
+
+
 def test_token_refresh_callback_failure_does_not_fail_refresh(caplog):
     """Callback failures are logged without undoing a successful refresh."""
 
