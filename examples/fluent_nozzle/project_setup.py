@@ -30,6 +30,7 @@ from ansys.hps.client import HPSError, __ansys_apps_version__
 from ansys.hps.client.examples import base_parser, client_from_args
 from ansys.hps.client.jms import (
     File,
+    HpcResources,
     JmsApi,
     Job,
     JobDefinition,
@@ -44,7 +45,7 @@ from ansys.hps.client.jms import (
 log = logging.getLogger(__name__)
 
 
-def create_project(client, name, num_jobs=20, version=__ansys_apps_version__):
+def create_project(client, name, num_jobs=20, version=__ansys_apps_version__, queue=None):
     """Create an HPS project consisting of an Ansys Fluent model."""
     jms_api = JmsApi(client)
     log.debug("=== Project")
@@ -164,6 +165,8 @@ def create_project(client, name, num_jobs=20, version=__ansys_apps_version__):
             require_all_output_files=False,
         ),
     )
+    if queue:
+        task_def.resource_requirements.hpc_resources = HpcResources(queue=queue)
 
     task_defs = [task_def]
     task_defs = project_api.create_task_definitions(task_defs)
@@ -190,6 +193,7 @@ if __name__ == "__main__":
     parser.add_argument("-n", "--name", type=str, default="Fluent nozzle")
     parser.add_argument("-j", "--num-jobs", type=int, default=1)
     parser.add_argument("-v", "--ansys-version", default=__ansys_apps_version__)
+    parser.add_argument("-q", "--queue", default=None, help="HPC scheduler queue for the task.")
     args = parser.parse_args()
 
     logger = logging.getLogger()
@@ -200,7 +204,11 @@ if __name__ == "__main__":
         client = client_from_args(args)
         log.info(f"HPS URL: {client.url}")
         proj = create_project(
-            client=client, name=args.name, num_jobs=args.num_jobs, version=args.ansys_version
+            client=client,
+            name=args.name,
+            num_jobs=args.num_jobs,
+            version=args.ansys_version,
+            queue=args.queue,
         )
 
     except HPSError as e:
