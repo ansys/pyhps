@@ -25,11 +25,12 @@
 Subcommands:
 
 ``projects``
-    List projects with their tasks and output files. Optionally monitor them, and
-    remove stale or broken projects.
+    List projects with their permissions, tasks, and output files. Optionally monitor them,
+    and remove stale or broken projects.
 
 ``rms``
-    Check RMS scalers and compute resource sets (CRS sets) for configuration problems.
+    Check RMS scalers and compute resource sets (CRS sets) for problems. Use ``--show-healthy``
+    to list healthy sets too.
 
 Examples::
 
@@ -37,6 +38,7 @@ Examples::
     python api_helper.py projects --monitor --remove quick old broken
     python api_helper.py projects --max-projects 0
     python api_helper.py rms --url https://hps.example.com/hps --headers accountId:12345678
+    python api_helper.py rms --show-healthy --verbose
 """
 
 import argparse
@@ -220,6 +222,17 @@ def _show_project(client, jms_api: JmsApi, project: Project, args) -> None:
         return
 
     proj_api = ProjectApi(client, project.id)
+    permissions = proj_api.get_permissions()
+    permission_labels = []
+    for permission in permissions:
+        if permission.permission_type == "anyone":
+            subject = "anyone"
+        else:
+            subject = _get(permission.value_name) or _get(permission.value_id) or "unknown"
+            subject = f"{permission.permission_type} {subject}"
+        permission_labels.append(f"{subject}: {permission.role}")
+    log.info(f"    Permissions: {', '.join(permission_labels) or 'None'}")
+
     tasks = _fetch_all(lambda **page: proj_api.get_tasks(sort="id", **page), "tasks")
     if not tasks:
         log.info("    === No Tasks")
@@ -342,7 +355,7 @@ def _log_check(check: _CrsCheck, verbose: bool) -> None:
         log.info(f"            Problem: {problem}")
 
 
-def _log_broken_sets(title: str, entries: list, verbose: bool) -> None:
+def _log_crs_sets(title: str, entries: list, verbose: bool) -> None:
     log.info(f"=== {title}")
     if not entries:
         log.info("    None")
@@ -370,10 +383,13 @@ def check_rms(client, args) -> None:
         else:
             unmatched.append(crs)
 
-    failed, duplicate = [], []
+    failed, duplicate, healthy = [], [], []
     for scaler in scalers:
         scaler_checks = checks.get(scaler.id, [])
         broken = [c for c in scaler_checks if c.problems]
+        working = [c for c in scaler_checks if not c.problems]
+        if working:
+            healthy.append((scaler, working))
         if not broken:
             continue
         if len(broken) == len(scaler_checks):
@@ -381,10 +397,10 @@ def check_rms(client, args) -> None:
         else:
             duplicate.append((scaler, broken))
 
-    _log_broken_sets("Failed RMS sets", failed, args.verbose)
-    _log_broken_sets(
-        "Duplicate RMS sets (scaler also has working CRS sets)", duplicate, args.verbose
-    )
+    if args.show_healthy:
+        _log_crs_sets("Healthy CRS sets", healthy, args.verbose)
+    _log_crs_sets("Failed RMS sets", failed, args.verbose)
+    _log_crs_sets("Duplicate RMS sets (scaler also has working CRS sets)", duplicate, args.verbose)
 
     log.info("=== Unmatched CRS sets (scaler not found)")
     if not unmatched:
@@ -435,10 +451,15 @@ def _parse_args(argv=None) -> argparse.Namespace:
     )
 
     rms = subparsers.add_parser(
-        "rms", parents=[base_parser], help="Check RMS scalers and compute resource sets."
+        "rms", parents=[base_parser], help="Check scalers and compute resource sets."
     )
     rms.add_argument("-f", "--filter", default=None, help="Match CRS sets by name or ID.")
     rms.add_argument("-v", "--verbose", action="store_true", help="Show queue properties.")
+    rms.add_argument(
+        "--show-healthy",
+        action="store_true",
+        help="Show healthy CRS sets and their scaler queues.",
+    )
 
     return parser.parse_args(argv)
 
