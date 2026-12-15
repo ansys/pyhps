@@ -47,6 +47,7 @@ jobs:
       fail-fast: false
     permissions:
       contents: read
+      checks: write
     uses: ./.github/workflows/tests.yml
     secrets:
       PYANSYS_CI_BOT_PACKAGE_TOKEN: ${{ secrets.PYANSYS_CI_BOT_PACKAGE_TOKEN }}

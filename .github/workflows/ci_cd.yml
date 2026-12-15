@@ -52,6 +52,9 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
   tests:
+    permissions:
+      contents: read
+      checks: write
     strategy:
       matrix:
           os: ['ubuntu-latest']
@@ -74,6 +77,9 @@ jobs:
       include-hps-lite-tests: true
 
   backward-compatibility-tests:
+    permissions:
+      contents: read
+      checks: write
     strategy:
       matrix:
           hps-version: ['v1.2.0', 'v1.3.45', 'v1.4.10', 'v1.5.12']
