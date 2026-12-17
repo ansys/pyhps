@@ -153,7 +153,7 @@ jobs:
 
       - name: Download and start hps-lite
         id: hps-lite
-        uses: ./.github/actions/hps_lite
+        uses: $/.github/actions/hps_lite
         with:
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           start: 'true'
