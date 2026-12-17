@@ -77,7 +77,7 @@ The following environment commands are provided:
 - ``tox -e style``: Checks for coding style quality.
 - ``tox -e py``: Checks for unit tests.
 - ``tox -e py-coverage``: Checks for unit testing and code coverage.
-- ``tox -e doc-<html/pdf>-<linux/windows>``: Checks for documentation building. For example, to generate html documentation on linux, run ``tox -e doc-html-linux``
+- ``tox -e doc-html-linux``: Checks the documentation build. For example, run this command to generate HTML documentation on Linux.
 
 Raw testing
 ^^^^^^^^^^^

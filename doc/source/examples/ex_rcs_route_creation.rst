@@ -19,7 +19,7 @@ forwarded to that instance's URL.  Unregistering removes the route.
 
 The RCS API is exposed through :class:`ansys.hps.client.rcs.RcsApi` and uses
 the same :class:`~ansys.hps.client.Client` authentication as the rest of the
-pyhps library.
+PyHPS library.
 
 The registration workflow involves three objects:
 

@@ -242,7 +242,7 @@ This example shows how to stream host CPU and memory utilisation metrics for a
 running task using :func:`MonitorApi.stream_task_host_resources`. Unlike
 :func:`~MonitorApi.stream_task_logs`, this method requires both a project ID
 and task ID. It automatically resolves the evaluator assigned to the task through JMS and
-RMS and subscribes to that evaluator's ``host_resources`` metric stream.
+RMS, then subscribes to its ``host_resources`` metric stream.
 
 Background
 ^^^^^^^^^^
@@ -280,7 +280,7 @@ Evaluator resolution
 
 :func:`MonitorApi.stream_task_host_resources` looks up the task via the JMS
 API, finds the evaluator name from the task's execution context, then queries
-the RMS API to resolve the evaluator's host identifier. This is why passing
+the RMS API to resolve its host identifier. This is why passing
 ``client=hps`` when constructing :class:`MonitorApi` is required: the method
 uses that pre-authenticated client for JMS/RMS API calls.
 
