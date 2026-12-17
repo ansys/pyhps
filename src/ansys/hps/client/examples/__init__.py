@@ -26,6 +26,14 @@ import argparse
 
 from ansys.hps.client import Client
 
+
+def _parse_header(value: str) -> tuple[str, str]:
+    name, sep, header_value = value.partition(":")
+    if not sep or not name.strip():
+        raise argparse.ArgumentTypeError(f"header must be NAME:VALUE, got '{value}'")
+    return name.strip(), header_value.strip()
+
+
 # Parent parser with connection arguments shared by all examples.
 # Must use add_help=False so child parsers can provide their own -h/--help.
 base_parser = argparse.ArgumentParser(add_help=False)
@@ -38,6 +46,14 @@ base_parser.add_argument(
 base_parser.add_argument(
     "--api-key", default=None, help="API key (alternative to username/password)."
 )
+base_parser.add_argument(
+    "--headers",
+    action="append",
+    default=None,
+    type=_parse_header,
+    metavar="NAME:VALUE",
+    help="Extra HTTP header sent with every request, e.g. 'accountId:12345678'. Repeatable.",
+)
 
 
 def client_from_args(args) -> Client:
@@ -45,6 +61,13 @@ def client_from_args(args) -> Client:
 
     Falls back to no authentication if no credentials are provided.
     """
+    client = _client_from_credentials(args)
+    for name, value in args.headers or []:
+        client.session.headers[name] = value
+    return client
+
+
+def _client_from_credentials(args) -> Client:
     if args.api_key:
         return Client(url=args.url, api_key=args.api_key)
     if args.access_token:

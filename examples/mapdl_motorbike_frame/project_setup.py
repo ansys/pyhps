@@ -36,6 +36,7 @@ from ansys.hps.client.jms import (
     File,
     FitnessDefinition,
     FloatParameterDefinition,
+    HpcResources,
     JmsApi,
     Job,
     JobDefinition,
@@ -54,7 +55,13 @@ log = logging.getLogger(__name__)
 
 
 def create_project(
-    client, name, version=__ansys_apps_version__, num_jobs=20, use_exec_script=False, active=True
+    client,
+    name,
+    version=__ansys_apps_version__,
+    num_jobs=20,
+    use_exec_script=False,
+    active=True,
+    queue=None,
 ) -> Project:
     """Create an HPS project consisting of an ANSYS APDL beam model of a motorbike frame.
 
@@ -292,6 +299,8 @@ def create_project(
         ),
         licensing=Licensing(enable_shared_licensing=False),  # Shared licensing disabled by default
     )
+    if queue:
+        task_def.resource_requirements.hpc_resources = HpcResources(queue=queue)
 
     if use_exec_script:
         task_def.use_execution_script = True
@@ -356,6 +365,7 @@ if __name__ == "__main__":
     parser.add_argument("-j", "--num-jobs", type=int, default=50)
     parser.add_argument("-es", "--use-exec-script", default=False, action="store_true")
     parser.add_argument("-v", "--ansys-version", default=__ansys_apps_version__)
+    parser.add_argument("-q", "--queue", default=None, help="HPC scheduler queue for the task.")
     args = parser.parse_args()
 
     logger = logging.getLogger()
@@ -371,6 +381,7 @@ if __name__ == "__main__":
             version=args.ansys_version,
             num_jobs=args.num_jobs,
             use_exec_script=args.use_exec_script,
+            queue=args.queue,
         )
 
     except HPSError as e:

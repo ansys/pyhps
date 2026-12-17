@@ -694,14 +694,20 @@ class ProjectApi:
         op = self.client.data_transfer_api.wait_for(op.id)[0]
         if op.state != OperationState.Succeeded:
             raise HPSError(
-                f"Copying of execution script {filename} from {src.path} to {dst.path}failed."
+                f"Copying of execution script {filename} from {src.path} to {dst.path} failed.\n"
+                f"Error:{op.error} Detail:{op.error_detail} Messages:{op.messages}\n"
+                "Child operation errors:\n" + "\n".join(_failed_child_operations(op))
             )
 
         # get checksum of copied file
         op = self.client.data_transfer_api.get_metadata([dst])
         op = self.client.data_transfer_api.wait_for(op.id)[0]
         if op.state != OperationState.Succeeded:
-            raise HPSError(f"Retrieval of meta data of copied execution script {filename} failed")
+            raise HPSError(
+                f"Retrieval of meta data of copied execution script {filename} failed.\n"
+                f"Error:{op.error} Detail:{op.error_detail} Messages:{op.messages}\n"
+                "Child operation errors:\n" + "\n".join(_failed_child_operations(op))
+            )
         checksum = op.result[dst.path]["checksum"]
 
         # update file resource
@@ -929,10 +935,25 @@ def _upload_files(project_api: ProjectApi, files):
             _fetch_file_metadata(project_api, files, dsts)
         else:
             log.error("Upload of files failed")
+            failures = _failed_child_operations(op[0])
+            for failure in failures[:5]:
+                log.warning(f"Child operation failed: {failure}")
+            if len(failures) > 5:
+                log.warning(f"{len(failures) - 5} more child operation errors not logged.")
             raise HPSError("Upload of files failed")
 
     else:
         log.info("No files to upload")
+
+
+def _failed_child_operations(op) -> list[str]:
+    """Describe the child operations of a data transfer operation that did not succeed."""
+    return [
+        f"{child.id} - State:{child.state} Error:{child.error} "
+        f"Detail:{child.error_detail} Messages:{child.messages}"
+        for child in (op.children_detail or [])
+        if child.state != OperationState.Succeeded
+    ]
 
 
 def _fetch_file_metadata(
