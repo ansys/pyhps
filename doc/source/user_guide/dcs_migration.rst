@@ -31,11 +31,12 @@ Here are some other key changes impacting scripts that use the DCS Python Client
 * In DCS, the client specifies the ID of the project when creating it. 
   In HPS, the client specifies only the name of the project. The ID is assigned server-side.
 * Some nested endpoints have been removed. For example, the following endpoints do not have a counterpart in the JMS API:
-  
-  .. code::
+    .. vale off
+    .. code::
 
      GET /dps/api/projects/{project_id}/configurations/{configuration_id}/design_points
      GET /dps/api/projects/{project_id}/design_points/{design_point_id}/tasks
+    .. vale on
 
 * In the DPS API, the configuration resource (now job definition) used to include process steps, parameter definitions, and parameter locations.
   These are now separate resources (with corresponding endpoints) in the JMS API, namely task definitions, parameter definitions, and parameter mappings.
@@ -72,6 +73,8 @@ and :exc:`RmsApi <ansys.hps.client.rms.api.RmsApi>` wrap around HPS REST APIs.
 
 This code shows how to instantiate a ``Client`` object and retrieve projects:
 
+.. vale off
+
 .. tabs::
 
    .. code-tab:: python DCS client
@@ -97,11 +100,15 @@ This code shows how to instantiate a ``Client`` object and retrieve projects:
         jms_api = JmsApi(client)
         projects = jms_api.get_projects()
 
+.. vale on
+
 Project ID
 ~~~~~~~~~~
 
 As mentioned earlier, in HPS the client only specifies the name of the project.
 The project ID is assigned server-side. This code shows how to create a project:
+
+.. vale off
 
 .. tabs::
 
@@ -128,6 +135,8 @@ The project ID is assigned server-side. This code shows how to create a project:
         proj = Project(name="My New Project")
         proj = jms_api.create_project(proj)
 
+.. vale on
+
 Removed nested endpoints
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -137,6 +146,8 @@ Exceptions
 ~~~~~~~~~~
 
 Exception handling works the same. However,  the ``DCSError`` class has been renamed to ``HPSError``. 
+
+.. vale off
 
 .. tabs::
 
@@ -167,11 +178,15 @@ Exception handling works the same. However,  the ``DCSError`` class has been ren
         except HPSError as e:
             print(e)
 
+.. vale on
+
 Evaluators
 ~~~~~~~~~~
 
 The evaluator resources and corresponding endpoints have been moved to the new Resource Management Service (RMS).
 This is reflected in PyHPS accordingly.
+
+.. vale off
 
 .. tabs::
 
@@ -192,6 +207,8 @@ This is reflected in PyHPS accordingly.
         rms_api = RmsApi(client)
         evaluators = rms_api.get_evaluators()
 
+.. vale on
+
 
 Example project
 ---------------
@@ -203,6 +220,8 @@ and is now available as a PyHPS script in the :ref:`example_mapdl_motorbike_fram
 
 Import modules and instantiate the client
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -253,9 +272,13 @@ Import modules and instantiate the client
             password="repuser"
         )
 
+.. vale on
+
 
 Create an empty project and a job definition
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -281,8 +304,12 @@ Create an empty project and a job definition
 
         job_def = JobDefinition(name="JobDefinition.1", active=True)
 
+.. vale on
+
 Create file resources
 ~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -351,9 +378,13 @@ Create file resources
         mac_file = files[0]
         result_file = files[1]
 
+.. vale on
+
 
 Create parameter definitions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -485,8 +516,12 @@ Create parameter definitions
                 )
             )
 
+.. vale on
+
 Create process steps (now tasks)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -541,9 +576,13 @@ Create process steps (now tasks)
             ),
         )
 
+.. vale on
+
 
 Add a fitness definition
 ~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -581,8 +620,12 @@ Add a fitness definition
         )
         job_def.fitness_definition = fd
 
+.. vale on
+
 Create a configuration (now job definition)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -605,8 +648,12 @@ Create a configuration (now job definition)
 
         job_def = project_api.create_job_definitions([job_def])[0]
 
+.. vale on
+
 Create design points (now jobs)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. vale off
 
 .. tabs::
 
@@ -640,3 +687,5 @@ Create design points (now jobs)
                 Job(name=f"Job.{i}", values=values, eval_status="pending", job_definition_id=job_def.id)
             )
         jobs = project_api.create_jobs(jobs)
+
+.. vale on
