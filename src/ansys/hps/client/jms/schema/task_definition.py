@@ -244,6 +244,12 @@ class TaskDefinitionSchema(ObjectSchemaWithModificationInfo):
         allow_none=True,
         metadata={"description": ":class:`Licensing` object."},
     )
+    license_requirements = fields.Dict(
+        allow_none=True,
+        keys=fields.Str(),
+        values=fields.Int(),
+        metadata={"description": "Required units for each named license."},
+    )
 
     software_requirements = fields.Nested(
         SoftwareSchema,
