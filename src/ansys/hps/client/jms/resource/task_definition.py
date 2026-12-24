@@ -313,6 +313,8 @@ class TaskDefinition(Object):
     success_criteria : SuccessCriteria, optional
     licensing : Licensing, optional
         :class:`Licensing` object.
+    license_requirements : dict[str, int], optional
+        Required units for each named license.
     software_requirements : list[Software], optional
         List of :class:`Software` objects.
     resource_requirements : ResourceRequirements, optional
@@ -356,6 +358,7 @@ class TaskDefinition(Object):
         worker_context: WorkerContext = missing,
         debug: bool = missing,
         working_directory: str = missing,
+        license_requirements: dict[str, int] = missing,
         **kwargs,
     ):
         self.id = id
@@ -382,6 +385,7 @@ class TaskDefinition(Object):
         self.worker_context = worker_context
         self.debug = debug
         self.working_directory = working_directory
+        self.license_requirements = license_requirements
 
         self.obj_type = self.__class__.__name__
 
