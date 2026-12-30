@@ -22,6 +22,9 @@
 
 import logging
 from collections import OrderedDict
+from unittest.mock import MagicMock
+
+from marshmallow.utils import missing
 
 from ansys.hps.client import ProjectApi
 from ansys.hps.client.jms.resource import TaskDefinition
@@ -53,6 +56,7 @@ def test_task_definition_deserialization():
         "execution_level": 0,
         "execution_script_id": None,
         "id": "1",
+        "license_requirements": {"license_a": 2, "license_b": 1},
         "licensing": {"enable_shared_licensing": False},
         "max_execution_time": 50,
         "name": "test_task_def",
@@ -134,6 +138,7 @@ def test_task_definition_deserialization():
         expressions=[],
     )
     assert task_def.licensing == Licensing(enable_shared_licensing=False)
+    assert task_def.license_requirements == {"license_a": 2, "license_b": 1}
     assert task_def.software_requirements == []
     assert task_def.resource_requirements == ResourceRequirements(
         num_cores=1,
@@ -175,6 +180,7 @@ def test_task_definition_serialization():
         },
         execution_level=0,
         id=1,
+        license_requirements={"license_a": 2, "license_b": 1},
         licensing=Licensing(enable_shared_licensing=False),
         max_execution_time=50,
         num_trials=1,
@@ -261,6 +267,7 @@ def test_task_definition_serialization():
         }
     )
     assert serialized_task_def["licensing"] == OrderedDict({"enable_shared_licensing": False})
+    assert serialized_task_def["license_requirements"] == {"license_a": 2, "license_b": 1}
     assert serialized_task_def["software_requirements"] == []
     assert serialized_task_def["resource_requirements"] == OrderedDict(
         {
@@ -291,6 +298,30 @@ def test_task_definition_serialization():
             },
         }
     )
+
+
+def test_task_definition_license_requirements_are_optional():
+    task_def = TaskDefinitionSchema().load({"name": "unlicensed_task"})
+
+    assert task_def.license_requirements is missing
+
+
+def test_project_api_get_task_definitions_preserves_license_requirements():
+    client = MagicMock()
+    client.url = "https://example.com/hps"
+    client.session.get.return_value.json.return_value = {
+        "task_definitions": [
+            {
+                "id": "task-definition-id",
+                "name": "licensed_task",
+                "license_requirements": {"license_a": 2},
+            }
+        ]
+    }
+
+    task_def = ProjectApi(client, "project-id").get_task_definitions()[0]
+
+    assert task_def.license_requirements == {"license_a": 2}
 
 
 def test_analyze_task_definition(client):
